@@ -4,7 +4,8 @@
   "workflowType": "full",
   "created": "2026-07-12T10:27:32Z",
   "currentPhase": "complete",
-  "status": "active",
+  "status": "archived",
+  "archivedDate": "2026-07-22T00:00:00Z",
   "branch": "upgrade/electron-migration-upgrade",
   "roles": {
     "po": { "status": "complete", "completed": "2026-07-12T10:40:00Z" },
