@@ -1,0 +1,9 @@
+sequenceDiagram
+    autonumber
+    participant ui as IdleMonitor
+    participant api as standbyRouter
+    participant os as Pi OS (scripts, sudo, systemd)
+    ui->>api: POST /api/standby/enter
+    api->>os: execFile hdmi-power.sh off
+    ui->>api: POST /api/standby/exit (on activity)
+    api->>os: execFile hdmi-power.sh on

@@ -1,0 +1,10 @@
+sequenceDiagram
+    autonumber
+    actor owner as Device Owner
+    participant ui as EngineeringRadar
+    participant api as GET /api/news/radar
+    participant db as news.db
+    owner->>ui: Radar tab
+    ui->>api: GET /api/news/radar
+    api->>db: getRadarItems(), getEngineeringArticles()
+    api-->>ui: {repos, articles}

@@ -1,0 +1,9 @@
+sequenceDiagram
+    autonumber
+    actor owner as Device Owner
+    participant ui as React Shell / Sidebar
+    participant reg as pluginRegistry
+    ui->>reg: getAll()
+    owner->>ui: tap sidebar item
+    ui->>reg: findItem(id)
+    ui-->>owner: render plugin in ContentArea

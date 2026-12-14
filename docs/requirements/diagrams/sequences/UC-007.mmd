@@ -1,0 +1,10 @@
+sequenceDiagram
+    autonumber
+    actor owner as Device Owner
+    participant ui as SourceMenu
+    participant api as newsRouter
+    participant db as source_prefs
+    owner->>ui: Hide / Follow Source
+    ui->>api: POST /api/news/sources/:name/hide|follow {value}
+    api->>db: setSourceHidden / setSourceFollowed
+    api-->>ui: {source, hidden|followed}

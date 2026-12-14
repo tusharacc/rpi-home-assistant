@@ -1,0 +1,8 @@
+sequenceDiagram
+    autonumber
+    actor m as Installer/Maintainer
+    participant sh as install-services.sh / deploy-to-pi.sh
+    participant os as Pi OS (scripts, sudo, systemd)
+    m->>sh: run script
+    sh->>os: install templated units + sudoers (visudo -c)
+    sh->>os: systemctl restart deskos-backend, deskos-kiosk

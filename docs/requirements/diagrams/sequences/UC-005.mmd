@@ -1,0 +1,6 @@
+sequenceDiagram
+    autonumber
+    participant ui as ArticleReaderModal
+    participant main as Electron main.ts
+    ui->>main: ipc pdf:open(url)
+    main->>main: isPdfUrl(url), openPdfWindow(url)

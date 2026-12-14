@@ -1,0 +1,13 @@
+sequenceDiagram
+    autonumber
+    actor owner as Device Owner
+    participant ui as EmbeddedWebviewContainer
+    participant pre as preload bridge
+    participant main as Electron main.ts
+    actor site as ePaper Site (The Hindu / LiveMint)
+    owner->>ui: tap The Hindu / LiveMint
+    ui->>pre: showEmbeddedView(viewId,url)
+    pre->>main: ipc embed:show
+    main->>site: BrowserView.loadURL (first use)
+    owner->>ui: navigate elsewhere
+    ui->>main: ipc embed:hide

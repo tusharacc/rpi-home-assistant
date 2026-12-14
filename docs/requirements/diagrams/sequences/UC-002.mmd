@@ -1,0 +1,11 @@
+sequenceDiagram
+    autonumber
+    actor owner as Device Owner
+    participant ui as OtherNewsView / useNewsQueue
+    participant api as newsRouter GET /api/news
+    participant db as news.db (SQLite)
+    owner->>ui: open Queue / choose mode
+    ui->>api: GET /api/news?mode=
+    api->>db: getQueue(mode)
+    db-->>api: articles
+    api-->>ui: {mode, articles}

@@ -1,0 +1,1116 @@
+version: 1
+system:
+  name: DeskOS
+  description: A Raspberry Pi kiosk dashboard (Electron + Express + React) offering curated news, 
+    embedded newspaper ePapers, and display/power controls on a pointer-only touch screen.
+actors:
+  - id: A-owner
+    name: Device Owner
+  - id: A-installer
+    name: Installer/Maintainer
+  - id: A-scheduler
+    name: systemd Timer
+    kind: system
+  - id: A-epaper
+    name: ePaper Site (The Hindu / LiveMint)
+    kind: secondary
+  - id: A-sources
+    name: News Sources (Tavily, arXiv, HF Papers, HN, Reddit, GitHub)
+    kind: secondary
+  - id: A-openai
+    name: OpenAI API
+    kind: secondary
+  - id: A-os
+    name: Pi OS (scripts, sudo, systemd)
+    kind: system
+use_cases:
+  - id: UC-001
+    title: Browse DeskOS from the kiosk sidebar
+    goal: Owner moves between the News, Investments, Home Automation and Settings areas using 
+      touch/mouse only
+    primary_actor: A-owner
+    stakeholders:
+      - who: Owner
+        interest: Appliance-like, no-keyboard navigation
+    preconditions:
+      - Backend is serving the built frontend on port 3001 and the Electron kiosk window is open
+    trigger: Owner taps a sidebar entry
+    main_flow:
+      - System shows a sidebar listing registered plugins (News, Investments, Home Automation, 
+        Settings) beside a content area
+      - Owner taps a plugin or an expandable plugin's sub-item
+      - System renders that item in the content area
+    extensions:
+      - at: 3
+        condition: Item is Investments or Home Automation
+        steps:
+          - System shows a 'coming later' placeholder
+      - at: 3
+        condition: Item is an embedded-webview sub-item
+        steps:
+          - Use case UC-003 applies
+      - at: 3
+        condition: A plugin component throws while rendering
+        steps:
+          - System contains the failure in an error boundary instead of blanking the shell
+    postconditions:
+      success:
+        - Selected item is active in the content area; sidebar remains visible
+      failure:
+        - Previous item remains
+    acceptance_criteria:
+      - id: UC-001-AC1
+        text: 'Sidebar entries come only from plugins registered in plugins/registry (via App.tsx): News,
+          Investments, Home Automation, Settings'
+      - id: UC-001-AC2
+        text: No UI requiring typing is reachable from the shell
+      - id: UC-001-AC3
+        text: Investments and Home Automation show a 'coming later' placeholder
+    nfr:
+      - Dark amber monospace theme
+      - Kiosk window cannot navigate away from the DeskOS origin (will-navigate blocked, window.open
+        denied)
+    sequence:
+      participants:
+        - id: owner
+          actor: A-owner
+        - id: ui
+          name: React Shell / Sidebar
+        - id: reg
+          name: pluginRegistry
+      steps:
+        - from: ui
+          to: reg
+          msg: getAll()
+        - from: owner
+          to: ui
+          msg: tap sidebar item
+        - from: ui
+          to: reg
+          msg: findItem(id)
+        - from: ui
+          to: owner
+          msg: render plugin in ContentArea
+          reply: true
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-002
+    title: Read curated news queue
+    goal: Owner reads a ranked, de-duplicated list of recent articles, optionally re-weighted by 
+      reading mode
+    primary_actor: A-owner
+    stakeholders:
+      - who: Owner
+        interest: High-quality, fresh, non-duplicate reading without clickbait or AI noise
+    preconditions:
+      - News pipeline has populated news.db (UC-009)
+    trigger: Owner opens News → Other News, Queue tab
+    main_flow:
+      - System requests GET /api/news with mode=balanced
+      - System returns articles with status new/shown/saved from non-hidden sources, ordered by 
+        quality score times a mode weight
+      - System shows each article as a card (source, topic, subscriber label, title)
+      - Owner optionally picks Engineering or AI Focus mode
+      - System reloads the queue with that mode
+    extensions:
+      - at: 4
+        condition: Mode is engineering
+        steps:
+          - Engineering-category x1.5, research x1.2, others x0.8
+      - at: 4
+        condition: Mode is ai-focus
+        steps:
+          - Research-category x1.4, others x1.0
+      - at: 2
+        condition: Unknown mode value in query
+        steps:
+          - System treats it as balanced
+    errors:
+      - at: 1
+        condition: Request fails or response has wrong shape
+        steps:
+          - Queue is shown empty; no error message
+    postconditions:
+      success:
+        - Ranked queue displayed
+      failure:
+        - Empty queue displayed
+    acceptance_criteria:
+      - id: UC-002-AC1
+        text: GET /api/news never returns articles with status ignored or expired
+      - id: UC-002-AC2
+        text: GET /api/news never returns articles from a hidden source
+      - id: UC-002-AC3
+        text: An invalid mode query yields mode 'balanced' in the response
+      - id: UC-002-AC4
+        text: Order is by qualityScore multiplied by the mode weight, descending
+      - id: UC-002-AC5
+        text: Articles with paywallStatus subscriber/paywalled show a lock label
+    sequence:
+      participants:
+        - id: owner
+          actor: A-owner
+        - id: ui
+          name: OtherNewsView / useNewsQueue
+        - id: api
+          name: newsRouter GET /api/news
+        - id: db
+          name: news.db (SQLite)
+      steps:
+        - from: owner
+          to: ui
+          msg: open Queue / choose mode
+        - from: ui
+          to: api
+          msg: GET /api/news?mode=
+        - from: api
+          to: db
+          msg: getQueue(mode)
+        - from: db
+          to: api
+          msg: articles
+          reply: true
+        - from: api
+          to: ui
+          msg: '{mode, articles}'
+          reply: true
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-003
+    title: Read a subscribed ePaper embedded in DeskOS
+    goal: Owner reads The Hindu or LiveMint ePaper in a genuine embedded view with the sidebar still
+      usable
+    primary_actor: A-owner
+    secondary_actors:
+      - A-epaper
+    stakeholders:
+      - who: Owner
+        interest: Subscriber content without re-login after reboot
+    preconditions:
+      - Running under Electron (window.deskosElectron exists)
+      - Site was signed in once in the persistent partition
+    trigger: Owner taps News → The Hindu or News → LiveMint
+    main_flow:
+      - System shows the embedded container for the item
+      - System calls showEmbeddedView(viewId, url) over the preload IPC bridge (embed:show)
+      - Electron main validates the sender and that url matches the viewId whitelist
+      - Electron attaches a BrowserView (partition persist:<viewId>) sized to the window minus 260px
+        sidebar, creating and loading it on first use
+      - Owner reads the ePaper
+      - Owner taps another sidebar item; System calls hideEmbeddedView (embed:hide) which detaches 
+        but keeps the view
+    extensions:
+      - at: 4
+        condition: Site shows sign-in (fresh profile)
+        steps:
+          - Installer signs in with a temporarily attached keyboard; Google (accounts.google.com) 
+            and Tinypass (id.tinypass.com) auth popups are allowed, all other popups denied
+      - at: 4
+        condition: Window resized
+        steps:
+          - Active view is repositioned
+    errors:
+      - at: 3
+        condition: viewId/url pair not whitelisted or sender is not the main window
+        steps:
+          - Electron ignores the request
+      - at: 2
+        condition: Not running in Electron (plain browser dev)
+        steps:
+          - No embedded view appears
+    postconditions:
+      success:
+        - ePaper visible; session persists in ~/.deskos-electron
+      failure:
+        - Content area blank
+    acceptance_criteria:
+      - id: UC-003-AC1
+        text: Only viewIds news-the-hindu and news-livemint with their exact URLs can be shown
+      - id: UC-003-AC2
+        text: Each view uses its own persistent partition persist:<viewId>
+      - id: UC-003-AC3
+        text: Switching away and back does not reload the page (view detached, not destroyed)
+      - id: UC-003-AC4
+        text: Popups to hosts other than accounts.google.com and id.tinypass.com are denied
+      - id: UC-003-AC5
+        text: DeskOS never stores credentials
+    nfr:
+      - Sidebar width constant 260px duplicated in Electron main and CSS, kept in sync manually
+    sequence:
+      participants:
+        - id: owner
+          actor: A-owner
+        - id: ui
+          name: EmbeddedWebviewContainer
+        - id: pre
+          name: preload bridge
+        - id: main
+          name: Electron main.ts
+        - id: site
+          actor: A-epaper
+      steps:
+        - from: owner
+          to: ui
+          msg: tap The Hindu / LiveMint
+        - from: ui
+          to: pre
+          msg: showEmbeddedView(viewId,url)
+        - from: pre
+          to: main
+          msg: ipc embed:show
+        - from: main
+          to: site
+          msg: BrowserView.loadURL (first use)
+        - from: owner
+          to: ui
+          msg: navigate elsewhere
+        - from: ui
+          to: main
+          msg: ipc embed:hide
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-004
+    title: Open an article in the reader
+    goal: Owner reads the full text of a queue/radar item inside DeskOS without leaving the kiosk
+    primary_actor: A-owner
+    secondary_actors:
+      - A-sources
+    stakeholders:
+      - who: Owner
+        interest: Readable article without framing/navigation problems
+    preconditions:
+      - Article or radar URL is stored in news.db
+    trigger: Owner taps Open original on a card or a radar repo row
+    main_flow:
+      - System opens a full-screen reader modal showing 'Loading article…'
+      - System requests GET /api/news/extract?url=
+      - Backend verifies the URL is http(s) and is a known stored URL, fetches it and extracts 
+        readable content with Readability
+      - Backend sanitizes the HTML and returns title, byline, content
+      - System shows the article; Owner taps Close
+    extensions:
+      - at: 1
+        condition: URL path ends in .pdf or contains /pdf/ (UC-005)
+        steps:
+          - System opens the PDF viewer window and closes the reader
+      - at: 5
+        condition: Owner taps a link inside the article
+        steps:
+          - Link click is intercepted; PDF links open via UC-005, other http(s) links are loaded in 
+            the same reader (extraction)
+    errors:
+      - at: 3
+        condition: url missing or not http(s)
+        steps:
+          - 400 'url query param is required' / 'invalid url'
+      - at: 3
+        condition: URL not previously discovered
+        steps:
+          - 404 'unknown article url'
+      - at: 3
+        condition: Fetch/extraction fails
+        steps:
+          - 502; reader shows 'Couldn't load a readable version'
+    postconditions:
+      success:
+        - Readable article shown
+      failure:
+        - Error message shown, Close still available
+    acceptance_criteria:
+      - id: UC-004-AC1
+        text: /api/news/extract returns 404 for any URL not in articles or radar_items
+      - id: UC-004-AC2
+        text: Returned HTML is sanitized (img src/alt and a href only) before display
+      - id: UC-004-AC3
+        text: Clicking a link in extracted content never navigates the kiosk window
+      - id: UC-004-AC4
+        text: Extraction failure yields HTTP 502 and a visible message
+    nfr:
+      - Outbound fetch has a timeout
+    relations:
+      - type: extend
+        target: UC-005
+    sequence:
+      participants:
+        - id: owner
+          actor: A-owner
+        - id: ui
+          name: ArticleReaderModal
+        - id: api
+          name: GET /api/news/extract
+        - id: db
+          name: news.db
+        - id: src
+          actor: A-sources
+      steps:
+        - from: owner
+          to: ui
+          msg: Open original
+        - from: ui
+          to: api
+          msg: GET /api/news/extract?url=
+        - from: api
+          to: db
+          msg: isKnownArticleUrl(url)
+        - from: api
+          to: src
+          msg: fetch HTML (timeout)
+        - from: api
+          to: api
+          msg: Readability + sanitize-html
+        - from: api
+          to: ui
+          msg: '{title, byline, content, textContent}'
+          reply: true
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-005
+    title: View a PDF in a native viewer window
+    goal: Owner views a PDF linked from an article in a closable window
+    level: subfunction
+    primary_actor: A-owner
+    stakeholders:
+      - who: Owner
+        interest: PDFs (e.g. arXiv) viewable without trapping the kiosk
+    preconditions:
+      - Running under Electron
+    trigger: Reader encounters a PDF URL
+    main_flow:
+      - System calls window.deskosElectron.openPdf(url) (ipc pdf:open)
+      - Electron main checks sender, http(s) scheme and PDF-style path
+      - Electron opens a separate BrowserWindow with Chromium's PDF viewer and denies popups
+      - Owner closes the window and returns to DeskOS
+    errors:
+      - at: 2
+        condition: Not a valid http(s) PDF URL or wrong sender
+        steps:
+          - Request ignored
+    postconditions:
+      success:
+        - PDF window open
+      failure:
+        - Nothing opens
+    acceptance_criteria:
+      - id: UC-005-AC1
+        text: Paths ending .pdf or containing /pdf/ are treated as PDFs by both frontend and 
+          Electron main
+      - id: UC-005-AC2
+        text: Non-http(s) URLs are never opened
+    sequence:
+      participants:
+        - id: ui
+          name: ArticleReaderModal
+        - id: main
+          name: Electron main.ts
+      steps:
+        - from: ui
+          to: main
+          msg: ipc pdf:open(url)
+        - from: main
+          to: main
+          msg: isPdfUrl(url); openPdfWindow(url)
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-006
+    title: Triage an article (save, mark read, ignore)
+    goal: Owner records a decision on an article
+    primary_actor: A-owner
+    stakeholders:
+      - who: Owner
+        interest: Keep what matters, drop the rest
+    preconditions:
+      - Article card is displayed
+    trigger: Owner taps Save, Mark read or Ignore
+    main_flow:
+      - System posts POST /api/news/:id/action with action save|read|ignore
+      - Backend maps save→saved, read→shown, ignore→ignored and updates the article
+      - System removes the card if the action was ignore
+    extensions:
+      - at: 2
+        condition: Action is read
+        steps:
+          - Article stays in the queue (status shown is still listed)
+    errors:
+      - at: 2
+        condition: id not an integer or action not in enum
+        steps:
+          - 400 invalid article action payload
+      - at: 2
+        condition: Article id unknown
+        steps:
+          - 404 article not found
+    postconditions:
+      success:
+        - Status persisted
+      failure:
+        - Status unchanged
+    acceptance_criteria:
+      - id: UC-006-AC1
+        text: save/read/ignore persist status saved/shown/ignored
+      - id: UC-006-AC2
+        text: Ignored articles no longer appear in /api/news or /api/news/radar articles
+      - id: UC-006-AC3
+        text: Saved articles are never auto-expired
+      - id: UC-006-AC4
+        text: Invalid payload returns 400; unknown id returns 404
+    sequence:
+      participants:
+        - id: owner
+          actor: A-owner
+        - id: ui
+          name: ArticleCard / useNewsQueue
+        - id: api
+          name: POST /api/news/:id/action
+        - id: db
+          name: news.db
+      steps:
+        - from: owner
+          to: ui
+          msg: tap action
+        - from: ui
+          to: api
+          msg: POST {action}
+        - from: api
+          to: db
+          msg: setArticleStatus(id,status)
+        - from: api
+          to: ui
+          msg: '{id,status} / 400 / 404'
+          reply: true
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-007
+    title: Hide or follow a news source
+    goal: Owner suppresses a noisy source or marks one as followed
+    primary_actor: A-owner
+    stakeholders:
+      - who: Owner
+        interest: Control over sources
+    preconditions:
+      - Article card shows its source menu
+    trigger: Owner opens the card's source menu and taps Hide Source or Follow Source
+    main_flow:
+      - System posts POST /api/news/sources/:name/hide or /follow with a boolean value
+      - Backend upserts source_prefs
+      - Hidden source's articles are omitted from subsequent queue/radar loads
+    errors:
+      - at: 1
+        condition: value is not a boolean
+        steps:
+          - 400 value must be a boolean
+    postconditions:
+      success:
+        - Preference persisted
+      failure:
+        - No change
+    acceptance_criteria:
+      - id: UC-007-AC1
+        text: After hiding a source, /api/news excludes its articles
+      - id: UC-007-AC2
+        text: Non-boolean value returns 400
+      - id: UC-007-AC3
+        text: GET /api/news/sources lists every known source with hidden/followed flags
+      - id: UC-007-AC4
+        text: Following a source is stored but has no effect on ranking or filtering today (see gap)
+    sequence:
+      participants:
+        - id: owner
+          actor: A-owner
+        - id: ui
+          name: SourceMenu
+        - id: api
+          name: newsRouter
+        - id: db
+          name: source_prefs
+      steps:
+        - from: owner
+          to: ui
+          msg: Hide / Follow Source
+        - from: ui
+          to: api
+          msg: POST /api/news/sources/:name/hide|follow {value}
+        - from: api
+          to: db
+          msg: setSourceHidden / setSourceFollowed
+        - from: api
+          to: ui
+          msg: '{source, hidden|followed}'
+          reply: true
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-008
+    title: Browse the Engineering Radar
+    goal: Owner sees trending/released GitHub repos and engineering articles separately from news
+    primary_actor: A-owner
+    stakeholders:
+      - who: Owner
+        interest: Engineering signals, treated as a radar not news
+    preconditions:
+      - Pipeline has stored radar items
+    trigger: Owner selects the Radar tab
+    main_flow:
+      - System requests GET /api/news/radar
+      - Backend returns repos (radar_items new/shown, newest first) and engineering-category 
+        articles from non-hidden sources
+      - System lists repos (name, description, stars, release tag) and article cards
+      - Owner taps a repo to open it in the reader (UC-004)
+    errors:
+      - at: 1
+        condition: Request fails
+        steps:
+          - Radar is shown empty
+    postconditions:
+      success:
+        - Radar displayed
+      failure:
+        - Empty
+    acceptance_criteria:
+      - id: UC-008-AC1
+        text: Response has repos[] and articles[]
+      - id: UC-008-AC2
+        text: Articles in radar are only category engineering and not from hidden sources
+      - id: UC-008-AC3
+        text: Reading-mode buttons are disabled while the Radar tab is active
+    relations:
+      - type: include
+        target: UC-004
+    sequence:
+      participants:
+        - id: owner
+          actor: A-owner
+        - id: ui
+          name: EngineeringRadar
+        - id: api
+          name: GET /api/news/radar
+        - id: db
+          name: news.db
+      steps:
+        - from: owner
+          to: ui
+          msg: Radar tab
+        - from: ui
+          to: api
+          msg: GET /api/news/radar
+        - from: api
+          to: db
+          msg: getRadarItems(); getEngineeringArticles()
+        - from: api
+          to: ui
+          msg: '{repos, articles}'
+          reply: true
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-009
+    title: Refresh the news corpus (discovery pipeline run)
+    goal: System periodically discovers, de-duplicates, classifies, ranks and stores articles and 
+      radar items, then expires stale ones
+    primary_actor: A-scheduler
+    secondary_actors:
+      - A-sources
+      - A-openai
+    stakeholders:
+      - who: Owner
+        interest: Fresh queue without manual work
+      - who: Installer
+        interest: Pipeline tolerant of missing keys
+    preconditions:
+      - Backend dependencies installed; .env present with optional TAVILY_API_KEY, OPENAI_API_KEY, 
+        OPENAI_MODEL
+    trigger: deskos-news-pipeline.timer fires (10 min after boot, then every 3 days) or manual 
+      systemctl start / deploy --trigger-pipeline
+    main_flow:
+      - System discovers articles from Tavily topics, RSS feeds (currently none configured), arXiv, 
+        Hugging Face Papers, Hacker News (>=50 points) and Reddit communities
+      - "System drops duplicates: identical URL hash, or identical title hash from another source (merged
+        into the existing article's mergedSources)"
+      - System tags paywall status by domain
+      - System classifies batches of 10 titles with OpenAI for topic, clickbait and AI-noise scores
+      - System computes quality score and originality
+      - System inserts articles with an expiry from the category window
+      - System discovers GitHub radar items for configured topics and upserts them
+      - System expires stale articles and radar items
+    extensions:
+      - at: 4
+        condition: OPENAI_API_KEY or OPENAI_MODEL unset, or a batch fails
+        steps:
+          - Scores stay null and ranking proceeds without penalties
+      - at: 1
+        condition: TAVILY_API_KEY unset
+        steps:
+          - Tavily discovery is skipped (as implemented in discover/tavily.ts)
+    errors:
+      - at: 1
+        condition: Unhandled error in run
+        steps:
+          - Process logs failure and exits non-zero
+    postconditions:
+      success:
+        - New articles/radar items in news.db; stale ones expired
+      failure:
+        - Previous data untouched
+    acceptance_criteria:
+      - id: UC-009-AC1
+        text: An article whose URL hash already exists is never inserted twice
+      - id: UC-009-AC2
+        text: A same-title article from a different source is merged into the existing one, not 
+          inserted
+      - id: UC-009-AC3
+        text: Paywall status is subscriber for 
+          thehindu/livemint/wsj/nytimes/ft/economist/bloomberg/wired domains, free for 
+          arxiv/github/reddit/HN, else unknown
+      - id: UC-009-AC4
+        text: Without OpenAI configuration the run completes and stores unclassified articles
+      - id: UC-009-AC5
+        text: Articles not saved and discovered more than 7 days ago are set to expired; saved ones 
+          are never expired
+      - id: UC-009-AC6
+        text: 'Expiry windows at insert: general 7d, engineering 30d, research 90d'
+      - id: UC-009-AC7
+        text: Quality score = 0.35*reputation + 0.35*freshness(7-day linear decay) + 0.15 if 
+          original + 0.03*min(merged,3) - 0.15*clickbait - 0.15*aiNoise
+    nfr:
+      - Each external request has a timeout; one failing source does not abort the run
+    sequence:
+      participants:
+        - id: tm
+          actor: A-scheduler
+        - id: pipe
+          name: news-pipeline/index.ts
+        - id: src
+          actor: A-sources
+        - id: ai
+          actor: A-openai
+        - id: db
+          name: news.db
+      steps:
+        - from: tm
+          to: pipe
+          msg: start deskos-news-pipeline.service
+        - from: pipe
+          to: src
+          msg: discover*()
+        - from: pipe
+          to: db
+          msg: dedupAndMerge (findByUrlHash/TitleHash, mergeIntoArticle)
+        - opt:
+            when: OpenAI configured
+            steps:
+              - from: pipe
+                to: ai
+                msg: POST /v1/chat/completions (batches of 10)
+        - from: pipe
+          to: db
+          msg: insertArticle / upsertRadarItem
+        - from: pipe
+          to: db
+          msg: expireStaleArticles / expireStaleRadarItems
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-010
+    title: Rotate the display orientation
+    goal: Owner switches the screen between portrait and landscape and the choice persists
+    primary_actor: A-owner
+    secondary_actors:
+      - A-os
+    stakeholders:
+      - who: Owner
+        interest: Screen fits how the tablet is mounted
+    preconditions:
+      - Settings screen is open
+    trigger: Owner taps Portrait or Landscape
+    main_flow:
+      - System posts POST /api/settings/rotate {orientation}
+      - Backend validates against the enum and runs scripts/apply-orientation.sh via execFile with 
+        the value as argument
+      - Backend saves orientation to data/settings.json
+      - System highlights the active orientation button
+    errors:
+      - at: 2
+        condition: orientation not portrait/landscape
+        steps:
+          - '400'
+      - at: 2
+        condition: Script fails
+        steps:
+          - 500 failed to apply orientation; setting not saved; UI unchanged
+    postconditions:
+      success:
+        - Screen rotated; settings.json updated
+      failure:
+        - Orientation unchanged
+    acceptance_criteria:
+      - id: UC-010-AC1
+        text: Only 'portrait' or 'landscape' reach the script, via execFile argument array
+      - id: UC-010-AC2
+        text: settings.json is written only after the script succeeds
+      - id: UC-010-AC3
+        text: Missing/corrupt settings.json yields default landscape
+      - id: UC-010-AC4
+        text: GET /api/settings returns orientation and uptimeSeconds
+    sequence:
+      participants:
+        - id: owner
+          actor: A-owner
+        - id: ui
+          name: SettingsPanel
+        - id: api
+          name: POST /api/settings/rotate
+        - id: os
+          actor: A-os
+      steps:
+        - from: owner
+          to: ui
+          msg: tap Portrait/Landscape
+        - from: ui
+          to: api
+          msg: POST {orientation}
+        - from: api
+          to: os
+          msg: execFile apply-orientation.sh <orientation>
+        - from: api
+          to: api
+          msg: writeSettings()
+        - from: api
+          to: ui
+          msg: '{orientation}'
+          reply: true
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-011
+    title: View system uptime in Settings
+    goal: Owner sees how long the Pi has been up and the current orientation
+    primary_actor: A-owner
+    stakeholders:
+      - who: Owner
+        interest: Basic system information
+    trigger: Owner opens Settings
+    main_flow:
+      - System requests GET /api/settings
+      - System shows uptime as 'Nh Nm' and highlights the saved orientation
+    errors:
+      - at: 1
+        condition: Request fails or wrong shape
+        steps:
+          - Uptime shows '—'
+    postconditions:
+      success:
+        - Uptime displayed
+      failure:
+        - Placeholder shown
+    acceptance_criteria:
+      - id: UC-011-AC1
+        text: GET /api/settings includes uptimeSeconds from os.uptime()
+      - id: UC-011-AC2
+        text: Uptime is formatted as hours and minutes
+    sequence:
+      participants:
+        - id: owner
+          actor: A-owner
+        - id: ui
+          name: SettingsPanel
+        - id: api
+          name: GET /api/settings
+      steps:
+        - from: owner
+          to: ui
+          msg: open Settings
+        - from: ui
+          to: api
+          msg: GET /api/settings
+        - from: api
+          to: ui
+          msg: '{orientation, uptimeSeconds}'
+          reply: true
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-012
+    title: Shut down the device safely
+    goal: Owner powers the Pi down and is told when it is safe to cut power
+    primary_actor: A-owner
+    secondary_actors:
+      - A-os
+    stakeholders:
+      - who: Owner
+        interest: Avoid SD-card corruption on a power bank
+    preconditions:
+      - shutdown sudoers rule installed by install-services.sh
+    trigger: Owner taps Shut Down
+    main_flow:
+      - System shows 'Safe to switch off power.' and posts POST /api/system/shutdown
+      - Backend wakes the display (hdmi-power.sh on)
+      - Backend replies 202 shutting-down
+      - Backend runs sudo /sbin/shutdown now
+    errors:
+      - at: 4
+        condition: sudo/shutdown fails
+        steps:
+          - Failure is ignored; message stays on screen and the device keeps running (no feedback)
+    postconditions:
+      success:
+        - Pi halted
+      failure:
+        - Pi still on while screen says safe to switch off
+    acceptance_criteria:
+      - id: UC-012-AC1
+        text: POST /api/system/shutdown returns 202
+      - id: UC-012-AC2
+        text: The only privileged command is 'sudo /sbin/shutdown now' via execFile
+      - id: UC-012-AC3
+        text: The 'Safe to switch off power.' message is displayed after tapping
+      - id: UC-012-AC4
+        text: No confirmation dialog precedes shutdown (current behaviour)
+    nfr:
+      - Sudoers grant scoped to the exact command
+    sequence:
+      participants:
+        - id: owner
+          actor: A-owner
+        - id: ui
+          name: SettingsPanel
+        - id: api
+          name: POST /api/system/shutdown
+        - id: os
+          actor: A-os
+      steps:
+        - from: owner
+          to: ui
+          msg: tap Shut Down
+        - from: ui
+          to: api
+          msg: POST /api/system/shutdown
+        - from: api
+          to: os
+          msg: execFile hdmi-power.sh on
+        - from: api
+          to: ui
+          msg: 202 shutting-down
+          reply: true
+        - from: api
+          to: os
+          msg: execFile sudo /sbin/shutdown now
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-013
+    title: Exit to the Raspberry Pi desktop and return
+    goal: Maintainer leaves the kiosk for the OS desktop without SSH, and later relaunches DeskOS
+    primary_actor: A-installer
+    secondary_actors:
+      - A-os
+    stakeholders:
+      - who: Maintainer
+        interest: Maintenance access on a keyboard-less appliance
+    preconditions:
+      - kiosk-control sudoers rule and 'Return to DeskOS' desktop icon installed
+    trigger: Maintainer taps Exit to Desktop
+    main_flow:
+      - System posts POST /api/system/exit-to-desktop
+      - Backend replies 202 and runs sudo systemctl stop deskos-kiosk.service
+      - Electron closes; desktop is visible
+      - Maintainer double-clicks 'Return to DeskOS' (scripts/return-to-kiosk.sh) which starts the 
+        kiosk service
+    errors:
+      - at: 2
+        condition: sudo/systemctl fails
+        steps:
+          - Ignored; kiosk stays up
+    postconditions:
+      success:
+        - Kiosk stopped (not restarted by systemd) until returned
+      failure:
+        - Kiosk unchanged
+    acceptance_criteria:
+      - id: UC-013-AC1
+        text: POST /api/system/exit-to-desktop returns 202
+      - id: UC-013-AC2
+        text: Only 'sudo /usr/bin/systemctl stop deskos-kiosk.service' is run
+      - id: UC-013-AC3
+        text: A deliberate stop does not trigger Restart=on-failure
+    sequence:
+      participants:
+        - id: m
+          actor: A-installer
+        - id: ui
+          name: SettingsPanel
+        - id: api
+          name: POST /api/system/exit-to-desktop
+        - id: os
+          actor: A-os
+      steps:
+        - from: m
+          to: ui
+          msg: tap Exit to Desktop
+        - from: ui
+          to: api
+          msg: POST /api/system/exit-to-desktop
+        - from: api
+          to: ui
+          msg: '202'
+          reply: true
+        - from: api
+          to: os
+          msg: execFile sudo systemctl stop deskos-kiosk.service
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-014
+    title: Put the display on standby when idle
+    goal: Display turns off after inactivity and wakes on touch (currently disabled)
+    primary_actor: A-owner
+    secondary_actors:
+      - A-os
+    stakeholders:
+      - who: Owner
+        interest: Power saving without being locked out
+    preconditions:
+      - STANDBY_ENABLED is true in idle-monitor.ts (currently false)
+    trigger: 10 minutes without pointer/touch activity
+    main_flow:
+      - System posts POST /api/standby/enter; backend runs hdmi-power.sh off
+      - Owner touches or moves the pointer
+      - System posts POST /api/standby/exit; backend runs hdmi-power.sh on
+    errors:
+      - at: 1
+        condition: Script fails
+        steps:
+          - 500 failed to enter standby
+    postconditions:
+      success:
+        - Display back on
+      failure:
+        - Display state unchanged
+    acceptance_criteria:
+      - id: UC-014-AC1
+        text: While STANDBY_ENABLED is false, idle never calls /api/standby/enter and the Settings 
+          Standby button is disabled and labelled 'Standby Unavailable'
+      - id: UC-014-AC2
+        text: /api/standby/enter and /exit still exist and run hdmi-power.sh off/on, returning 500 
+          on script failure
+      - id: UC-014-AC3
+        text: Wake listens to pointer/touch only, not keyboard
+    nfr:
+      - Disabled because output-off stops pointer events, which can lock the display with no 
+        keyboard
+    sequence:
+      participants:
+        - id: ui
+          name: IdleMonitor
+        - id: api
+          name: standbyRouter
+        - id: os
+          actor: A-os
+      steps:
+        - from: ui
+          to: api
+          msg: POST /api/standby/enter
+        - from: api
+          to: os
+          msg: execFile hdmi-power.sh off
+        - from: ui
+          to: api
+          msg: POST /api/standby/exit (on activity)
+        - from: api
+          to: os
+          msg: execFile hdmi-power.sh on
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added
+  - id: UC-015
+    title: Install and update DeskOS on the Pi
+    goal: Maintainer deploys DeskOS as boot-time services and pushes later updates
+    primary_actor: A-installer
+    secondary_actors:
+      - A-os
+    stakeholders:
+      - who: Maintainer
+        interest: Repeatable deploys on any Pi username
+    preconditions:
+      - Repo cloned; npm install and npm run build done
+    trigger: Maintainer runs scripts/install-services.sh, or scripts/deploy-to-pi.sh from a Mac
+    main_flow:
+      - install-services.sh substitutes user/repo/home placeholders into the backend, kiosk and 
+        news-pipeline units, installs sudoers rules validated by visudo -c, and the Return-to-DeskOS
+        icon
+      - systemd starts the backend (port 3001, loopback only) then the kiosk 
+        (scripts/launch-kiosk.sh runs Electron against http://localhost:3001)
+      - For updates, deploy-to-pi.sh refuses unpushed/uncommitted state, copies .env, then SSHes to 
+        pull, build, reinstall services and restart
+    extensions:
+      - at: 3
+        condition: --push-local-db given
+        steps:
+          - Local news.db is copied (never by default)
+      - at: 3
+        condition: --trigger-pipeline given
+        steps:
+          - News pipeline is started once
+    errors:
+      - at: 1
+        condition: Sudoers validation fails
+        steps:
+          - Rule is not installed
+    postconditions:
+      success:
+        - Kiosk boots into DeskOS
+      failure:
+        - Services not (re)installed
+    acceptance_criteria:
+      - id: UC-015-AC1
+        text: Unit files contain no hardcoded user or /home/pi path after install
+      - id: UC-015-AC2
+        text: Backend listens on 127.0.0.1 port 3001 by default
+      - id: UC-015-AC3
+        text: launch-kiosk.sh default DESKOS_URL is http://localhost:3001
+      - id: UC-015-AC4
+        text: deploy-to-pi.sh does not transfer news.db unless --push-local-db
+      - id: UC-015-AC5
+        text: GET /api/health returns status ok; non-/api paths serve the built SPA index.html
+    nfr:
+      - Same code on macOS (dev) and Pi (deploy)
+    sequence:
+      participants:
+        - id: m
+          actor: A-installer
+        - id: sh
+          name: install-services.sh / deploy-to-pi.sh
+        - id: os
+          actor: A-os
+      steps:
+        - from: m
+          to: sh
+          msg: run script
+        - from: sh
+          to: os
+          msg: install templated units + sudoers (visudo -c)
+        - from: sh
+          to: os
+          msg: systemctl restart deskos-backend, deskos-kiosk
+    history:
+      - version: 1
+        task: t-20261214-e299
+        change: Added

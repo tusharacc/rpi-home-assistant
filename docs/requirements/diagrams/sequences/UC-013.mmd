@@ -1,0 +1,10 @@
+sequenceDiagram
+    autonumber
+    actor m as Installer/Maintainer
+    participant ui as SettingsPanel
+    participant api as POST /api/system/exit-to-desktop
+    participant os as Pi OS (scripts, sudo, systemd)
+    m->>ui: tap Exit to Desktop
+    ui->>api: POST /api/system/exit-to-desktop
+    api-->>ui: 202
+    api->>os: execFile sudo systemctl stop deskos-kiosk.service
