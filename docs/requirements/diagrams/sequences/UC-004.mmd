@@ -1,0 +1,13 @@
+sequenceDiagram
+    autonumber
+    actor owner as Device Owner
+    participant ui as ArticleReaderModal
+    participant api as GET /api/news/extract
+    participant db as news.db
+    actor src as News Sources (Tavily, arXiv, HF Papers, HN, Reddit, GitHub)
+    owner->>ui: Open original
+    ui->>api: GET /api/news/extract?url=
+    api->>db: isKnownArticleUrl(url)
+    api->>src: fetch HTML (timeout)
+    api->>api: Readability + sanitize-html
+    api-->>ui: {title, byline, content, textContent}

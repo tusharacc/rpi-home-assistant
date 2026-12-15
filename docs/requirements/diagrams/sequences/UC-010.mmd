@@ -1,0 +1,11 @@
+sequenceDiagram
+    autonumber
+    actor owner as Device Owner
+    participant ui as SettingsPanel
+    participant api as POST /api/settings/rotate
+    participant os as Pi OS (scripts, sudo, systemd)
+    owner->>ui: tap Portrait/Landscape
+    ui->>api: POST {orientation}
+    api->>os: execFile apply-orientation.sh <orientation>
+    api->>api: writeSettings()
+    api-->>ui: {orientation}
