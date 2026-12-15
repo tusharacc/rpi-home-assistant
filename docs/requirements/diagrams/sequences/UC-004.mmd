@@ -1,0 +1,7 @@
+sequenceDiagram
+    autonumber
+    actor dev as Developer
+    participant deploy as scripts/deploy-to-pi.sh
+    participant pi as Pi backend and pipeline
+    dev->>deploy: run deploy
+    deploy->>pi: sync code including investing-config.ts, preserve news.db

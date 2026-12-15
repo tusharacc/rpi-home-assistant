@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    participant timer as systemd Timer
+    participant pipe as investing-pipeline/index.ts
+    participant disc as discoverInvestingNews
+    actor tav as Tavily Search API
+    participant px as fetchPriceHistory
+    actor yh as Yahoo Finance Chart API
+    participant db as news db (SQLite)
+    timer->>pipe: run
+    pipe->>disc: discoverInvestingNews(tickers, apiKey)
+    loop each ticker
+        disc->>tav: POST /search (company-restricted query)
+        tav-->>disc: results
+        disc->>disc: validate shape, filter by company relevance
+    end
+    disc-->>pipe: DiscoveredArticle[]
+    pipe->>db: insertArticle (dedup, paywall tag, expiry +30d)
+    pipe->>px: fetchPriceHistory(tickers)
+    loop each ticker
+        px->>yh: GET v8/finance/chart/SYMBOL.NS?range=3mo&interval=1d
+        yh-->>px: timestamps and closes
+        px->>db: upsertPricePoint
+    end
+    pipe->>db: expireStaleArticles

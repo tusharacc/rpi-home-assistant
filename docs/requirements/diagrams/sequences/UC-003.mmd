@@ -1,0 +1,12 @@
+sequenceDiagram
+    autonumber
+    participant pipe as news-pipeline/index.ts
+    participant disc as discoverFromTavily
+    actor tav as Tavily Search API
+    pipe->>disc: discoverFromTavily(apiKey)
+    loop each topic
+        disc->>tav: POST /search
+        tav-->>disc: results
+        disc->>disc: validate shape
+    end
+    disc-->>pipe: DiscoveredArticle[]

@@ -1,0 +1,412 @@
+version: 1
+system:
+  name: DeskOS
+  description: Raspberry Pi kiosk dashboard (pointer-only input) with an Express backend, a React 
+    frontend and scheduled data pipelines, including an investing tracker.
+actors:
+  - id: A-user
+    name: Device User
+  - id: A-developer
+    name: Developer
+  - id: A-tavily
+    name: Tavily Search API
+    kind: secondary
+  - id: A-yahoo
+    name: Yahoo Finance Chart API
+    kind: secondary
+  - id: A-systemd
+    name: systemd Timer
+    kind: system
+use_cases:
+  - id: UC-001
+    title: View investing tab
+    goal: User sees news and a price trend for each held and watched company
+    primary_actor: A-user
+    stakeholders:
+      - who: Device User
+        interest: Glanceable, touch-only view of holdings and watchlist
+    preconditions:
+      - Investing pipeline has run at least once
+      - HOLDINGS or WATCHLIST in investing-config.ts is non-empty
+    trigger: User selects the investing entry in the sidebar
+    main_flow:
+      - System requests GET /api/news/investing
+      - System groups stored investing articles by topic (company name)
+      - System returns holdings and watchlist, each ticker with its articles and the last 90 days of
+        price history
+      - System shows holdings and watchlist cards with a price trend chart and news headlines
+    extensions:
+      - at: 3
+        condition: A symbol is in both HOLDINGS and WATCHLIST
+        steps:
+          - System lists it under holdings only
+      - at: 3
+        condition: A ticker has no stored articles or prices
+        steps:
+          - System returns empty arrays for that ticker
+    postconditions:
+      success:
+        - Investing data displayed
+    acceptance_criteria:
+      - id: UC-001-AC1
+        text: GET /api/news/investing returns {holdings, watchlist}; each entry has symbol, 
+          companyName, articles and priceHistory
+      - id: UC-001-AC2
+        text: A symbol present in both HOLDINGS and WATCHLIST appears only in holdings
+      - id: UC-001-AC3
+        text: Only articles with category 'investing', status new/shown/saved and a non-hidden 
+          source are returned
+      - id: UC-001-AC4
+        text: An article appears under a ticker only if its topic equals that ticker's companyName
+      - id: UC-001-AC5
+        text: The view needs no text input
+    nfr:
+      - Backend binds to 127.0.0.1 only
+    sequence:
+      participants:
+        - id: user
+          actor: A-user
+        - id: ui
+          name: InvestingView (frontend)
+        - id: api
+          name: newsRouter /api/news/investing
+        - id: db
+          name: news db (SQLite)
+      steps:
+        - from: user
+          to: ui
+          msg: open investing tab
+        - from: ui
+          to: api
+          msg: GET /api/news/investing
+        - from: api
+          to: db
+          msg: getInvestingArticles()
+        - from: api
+          to: db
+          msg: getPriceHistory(symbol, since 90d) per ticker
+        - from: api
+          to: ui
+          msg: '{holdings, watchlist}'
+          reply: true
+        - from: ui
+          to: user
+          msg: cards with news and price trend
+          reply: true
+    history:
+      - version: 1
+        task: t-20261215-c8b5
+        change: Added
+  - id: UC-002
+    title: Refresh investing news and prices
+    goal: Stored investing news and price history are current and each article belongs to the 
+      company it is filed under
+    primary_actor: A-systemd
+    secondary_actors:
+      - A-tavily
+      - A-yahoo
+    stakeholders:
+      - who: Device User
+        interest: Only news about the tracked company under its card
+      - who: Developer
+        interest: Pipeline survives bad API responses
+    preconditions:
+      - At least one ticker configured
+    trigger: deskos-investing-pipeline.timer starts the service
+    main_flow:
+      - System merges WATCHLIST and HOLDINGS into unique tickers by symbol (holding wins)
+      - System searches Tavily once per ticker using a query restricted to that company
+      - System validates the shape of each Tavily response
+      - System keeps only results relevant to the ticker's company and tags them category investing,
+        topic companyName
+      - System deduplicates, tags paywall status, scores by freshness and stores the articles with a
+        30-day expiry
+      - System fetches 3 months of daily closes per ticker from Yahoo and upserts them
+      - System expires stale articles
+    extensions:
+      - at: 2
+        condition: TAVILY_API_KEY not set
+        steps:
+          - System logs a warning and skips news discovery
+          - Use case resumes at step 6
+      - at: 2
+        condition: Tavily returns 401 or 429
+        steps:
+          - System stops news discovery
+          - Use case resumes at step 5
+      - at: 2
+        condition: Tavily returns another non-OK status
+        steps:
+          - System skips that ticker and continues
+      - at: 3
+        condition: Response is not the expected shape (no results array, or entries without string 
+          url/title)
+        steps:
+          - System logs a warning and discards that response or entry
+          - System continues with the next ticker
+      - at: 4
+        condition: Result does not mention the company name or ticker (for example a TCS headline 
+          under INFY)
+        steps:
+          - System drops the result
+    errors:
+      - at: 6
+        condition: Yahoo request fails or has an unexpected shape
+        steps:
+          - System logs a warning and skips that ticker
+    postconditions:
+      success:
+        - Articles and prices stored; expired articles removed
+      failure:
+        - Existing stored data unchanged for failed tickers
+    acceptance_criteria:
+      - id: UC-002-AC1
+        text: The Tavily query for a ticker is built so results are about that company only, not 
+          just a generic 'NSE stock news' phrase
+      - id: UC-002-AC2
+        text: A Tavily result whose title and url mention neither the company name nor the symbol is
+          not stored under that ticker
+      - id: UC-002-AC3
+        text: A Tavily response that is not an object with a results array is handled without 
+          throwing and adds no articles
+      - id: UC-002-AC4
+        text: A result entry lacking a string url or title is skipped; other entries in the same 
+          response are kept
+      - id: UC-002-AC5
+        text: Missing TAVILY_API_KEY yields zero articles, a warning, and the price fetch still runs
+      - id: UC-002-AC6
+        text: Investing articles expire 30 days after discovery
+      - id: UC-002-AC7
+        text: Investing articles bypass classify.ts so topic stays the company name
+    nfr:
+      - No credentials in committed files; TAVILY_API_KEY is read from .env
+    sequence:
+      participants:
+        - id: timer
+          actor: A-systemd
+        - id: pipe
+          name: investing-pipeline/index.ts
+        - id: disc
+          name: discoverInvestingNews
+        - id: tav
+          actor: A-tavily
+        - id: px
+          name: fetchPriceHistory
+        - id: yh
+          actor: A-yahoo
+        - id: db
+          name: news db (SQLite)
+      steps:
+        - from: timer
+          to: pipe
+          msg: run
+        - from: pipe
+          to: disc
+          msg: discoverInvestingNews(tickers, apiKey)
+        - loop:
+            when: each ticker
+            steps:
+              - from: disc
+                to: tav
+                msg: POST /search (company-restricted query)
+              - from: tav
+                to: disc
+                msg: results
+                reply: true
+              - from: disc
+                to: disc
+                msg: validate shape, filter by company relevance
+        - from: disc
+          to: pipe
+          msg: DiscoveredArticle[]
+          reply: true
+        - from: pipe
+          to: db
+          msg: insertArticle (dedup, paywall tag, expiry +30d)
+        - from: pipe
+          to: px
+          msg: fetchPriceHistory(tickers)
+        - loop:
+            when: each ticker
+            steps:
+              - from: px
+                to: yh
+                msg: GET v8/finance/chart/SYMBOL.NS?range=3mo&interval=1d
+              - from: yh
+                to: px
+                msg: timestamps and closes
+                reply: true
+              - from: px
+                to: db
+                msg: upsertPricePoint
+        - from: pipe
+          to: db
+          msg: expireStaleArticles
+    history:
+      - version: 1
+        task: t-20261215-c8b5
+        change: Added
+  - id: UC-003
+    title: Discover general news via Tavily
+    goal: General news pipeline collects topic articles from Tavily without being broken by 
+      malformed responses
+    level: subfunction
+    primary_actor: A-systemd
+    secondary_actors:
+      - A-tavily
+    stakeholders:
+      - who: Device User
+        interest: News queue keeps filling
+    preconditions:
+      - News pipeline is running
+    trigger: news-pipeline calls discoverFromTavily
+    main_flow:
+      - System searches Tavily once per topic in TAVILY_TOPICS
+      - System validates the shape of each response
+      - System emits articles with category general and topic set to the query topic
+    extensions:
+      - at: 1
+        condition: TAVILY_API_KEY not set
+        steps:
+          - System logs a warning and returns no articles
+      - at: 1
+        condition: Tavily returns 401 or 429
+        steps:
+          - System stops Tavily discovery
+      - at: 2
+        condition: Response is not the expected shape
+        steps:
+          - System logs a warning, skips that response and continues with the next topic
+    postconditions:
+      success:
+        - Valid articles returned
+    acceptance_criteria:
+      - id: UC-003-AC1
+        text: A malformed Tavily response (non-object, missing or non-array results, entries without
+          string url/title) adds no invalid article and does not throw
+      - id: UC-003-AC2
+        text: Shape validation is shared with, or behaves identically to, the investing discovery 
+          validation
+      - id: UC-003-AC3
+        text: Valid results are still emitted with category general and topic equal to the query 
+          topic
+    sequence:
+      participants:
+        - id: pipe
+          name: news-pipeline/index.ts
+        - id: disc
+          name: discoverFromTavily
+        - id: tav
+          actor: A-tavily
+      steps:
+        - from: pipe
+          to: disc
+          msg: discoverFromTavily(apiKey)
+        - loop:
+            when: each topic
+            steps:
+              - from: disc
+                to: tav
+                msg: POST /search
+              - from: tav
+                to: disc
+                msg: results
+                reply: true
+              - from: disc
+                to: disc
+                msg: validate shape
+        - from: disc
+          to: pipe
+          msg: DiscoveredArticle[]
+          reply: true
+    history:
+      - version: 1
+        task: t-20261215-c8b5
+        change: Added
+  - id: UC-004
+    title: Configure tracked tickers
+    goal: Developer changes the holdings and watchlist and the device picks it up
+    primary_actor: A-developer
+    stakeholders:
+      - who: Developer
+        interest: Config changes ship through the normal deploy flow
+    preconditions:
+      - Developer has repo and SSH access to the Pi
+    trigger: Developer edits packages/backend/src/news/investing-config.ts
+    main_flow:
+      - Developer edits HOLDINGS and WATCHLIST (symbol without .NS, companyName)
+      - Developer deploys with the existing deploy-to-pi.sh flow
+      - System uses the new tickers on the next pipeline run and API request
+    postconditions:
+      success:
+        - New tickers appear after the next pipeline run
+    acceptance_criteria:
+      - id: UC-004-AC1
+        text: Tickers are defined only in investing-config.ts; no on-device text input exists
+      - id: UC-004-AC2
+        text: Deploying does not overwrite news.db
+    sequence:
+      participants:
+        - id: dev
+          actor: A-developer
+        - id: deploy
+          name: scripts/deploy-to-pi.sh
+        - id: pi
+          name: Pi backend and pipeline
+      steps:
+        - from: dev
+          to: deploy
+          msg: run deploy
+        - from: deploy
+          to: pi
+          msg: sync code including investing-config.ts, preserve news.db
+    history:
+      - version: 1
+        task: t-20261215-c8b5
+        change: Added
+  - id: UC-005
+    title: Schedule the investing pipeline on the Pi
+    goal: Pipeline runs about every 20 hours and catches up after the Pi was off
+    level: subfunction
+    primary_actor: A-systemd
+    stakeholders:
+      - who: Developer
+        interest: Installed through install-services.sh
+    preconditions:
+      - Services installed via scripts/install-services.sh
+    trigger: Boot or timer elapse
+    main_flow:
+      - systemd starts deskos-investing-pipeline.timer
+      - Timer fires 10 minutes after boot and every 20 hours after the last activation
+      - Timer starts deskos-investing-pipeline.service
+    extensions:
+      - at: 2
+        condition: Pi was powered off past a scheduled run
+        steps:
+          - Persistent=true triggers a run on next start
+    postconditions:
+      success:
+        - Pipeline run started
+    acceptance_criteria:
+      - id: UC-005-AC1
+        text: install-services.sh installs both the investing service and timer with user/path 
+          placeholders substituted
+      - id: UC-005-AC2
+        text: The timer has OnBootSec=10min, OnUnitActiveSec=20h and Persistent=true
+    relations:
+      - type: include
+        target: UC-002
+    sequence:
+      participants:
+        - id: timer
+          actor: A-systemd
+        - id: svc
+          name: deskos-investing-pipeline.service
+      steps:
+        - from: timer
+          to: svc
+          msg: start
+    history:
+      - version: 1
+        task: t-20261215-c8b5
+        change: Added
