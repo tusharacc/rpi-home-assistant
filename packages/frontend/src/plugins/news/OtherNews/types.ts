@@ -1,4 +1,4 @@
-export type Category = 'general' | 'engineering' | 'research'
+export type Category = 'general' | 'engineering' | 'research' | 'investing'
 export type Status = 'new' | 'shown' | 'saved' | 'ignored' | 'expired'
 export type PaywallStatus = 'free' | 'subscriber' | 'paywalled' | 'unknown'
 export type ReadingMode = 'balanced' | 'engineering' | 'ai-focus'
@@ -47,4 +47,21 @@ export interface SourcePref {
 export interface ArticleReaderRequest {
   url: string
   title: string
+}
+
+export interface PricePoint {
+  date: string
+  close: number
+}
+
+export interface TickerNews {
+  symbol: string
+  companyName: string
+  articles: Article[]
+  priceHistory: PricePoint[]
+}
+
+export interface InvestingResponse {
+  holdings: TickerNews[]
+  watchlist: TickerNews[]
 }

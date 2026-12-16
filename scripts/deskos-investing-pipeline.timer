@@ -1,0 +1,10 @@
+[Unit]
+Description=Run DeskOS Investing Tracker Pipeline if it has not run in the last 20 hours
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=20h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

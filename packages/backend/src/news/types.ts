@@ -1,4 +1,4 @@
-export type Category = 'general' | 'engineering' | 'research'
+export type Category = 'general' | 'engineering' | 'research' | 'investing'
 export type Status = 'new' | 'shown' | 'saved' | 'ignored' | 'expired'
 export type PaywallStatus = 'free' | 'subscriber' | 'paywalled' | 'unknown'
 export type ReadingMode = 'balanced' | 'engineering' | 'ai-focus'
@@ -65,4 +65,9 @@ export interface SourcePref {
   source: string
   hidden: boolean
   followed: boolean
+}
+
+export interface PricePoint {
+  date: string
+  close: number
 }

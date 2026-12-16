@@ -7,6 +7,7 @@ import type {
   Category,
   DiscoveredRadarItem,
   PaywallStatus,
+  PricePoint,
   RadarItem,
   ReadingMode,
   SourcePref,
@@ -70,6 +71,17 @@ export function getDb(): Database.Database {
       hidden   INTEGER NOT NULL DEFAULT 0,
       followed INTEGER NOT NULL DEFAULT 0
     );
+
+    CREATE TABLE IF NOT EXISTS price_history (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      symbol     TEXT NOT NULL,
+      date       TEXT NOT NULL,
+      close      REAL NOT NULL,
+      fetched_at TEXT NOT NULL,
+      UNIQUE(symbol, date)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_price_history_symbol ON price_history(symbol);
   `)
   return db
 }
@@ -206,6 +218,7 @@ export function getQueue(mode: ReadingMode): Article[] {
       `SELECT a.* FROM articles a
        LEFT JOIN source_prefs sp ON sp.source = a.source
        WHERE a.status IN ('new', 'shown', 'saved')
+         AND a.category != 'investing'
          AND COALESCE(sp.hidden, 0) = 0
        ORDER BY a.quality_score DESC`,
     )
@@ -227,6 +240,20 @@ export function getEngineeringArticles(): Article[] {
          AND a.status IN ('new', 'shown', 'saved')
          AND COALESCE(sp.hidden, 0) = 0
        ORDER BY a.quality_score DESC`,
+    )
+    .all() as Record<string, unknown>[]
+  return rows.map(rowToArticle)
+}
+
+export function getInvestingArticles(): Article[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT a.* FROM articles a
+       LEFT JOIN source_prefs sp ON sp.source = a.source
+       WHERE a.category = 'investing'
+         AND a.status IN ('new', 'shown', 'saved')
+         AND COALESCE(sp.hidden, 0) = 0
+       ORDER BY a.published_at DESC`,
     )
     .all() as Record<string, unknown>[]
   return rows.map(rowToArticle)
@@ -327,4 +354,27 @@ export function setSourceFollowed(source: string, followed: boolean): void {
        ON CONFLICT(source) DO UPDATE SET followed = excluded.followed`,
     )
     .run(source, followed ? 1 : 0)
+}
+
+export function upsertPricePoint(symbol: string, point: PricePoint, fetchedAt: string): void {
+  getDb()
+    .prepare(
+      `INSERT INTO price_history (symbol, date, close, fetched_at)
+       VALUES (@symbol, @date, @close, @fetchedAt)
+       ON CONFLICT(symbol, date) DO UPDATE SET
+         close = excluded.close,
+         fetched_at = excluded.fetched_at`,
+    )
+    .run({ symbol, date: point.date, close: point.close, fetchedAt })
+}
+
+export function getPriceHistory(symbol: string, sinceDate: string): PricePoint[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT date, close FROM price_history
+       WHERE symbol = ? AND date >= ?
+       ORDER BY date ASC`,
+    )
+    .all(symbol, sinceDate) as { date: string; close: number }[]
+  return rows
 }

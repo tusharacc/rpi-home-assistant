@@ -1,0 +1,40 @@
+{
+  "name": "investing-tab",
+  "type": "feature",
+  "workflowType": "full",
+  "created": "2026-07-22T00:00:00Z",
+  "currentPhase": "executor",
+  "status": "active",
+  "branch": "feature/investing-tab",
+  "roles": {
+    "po": { "status": "complete", "completed": "2026-07-22T00:15:00Z" },
+    "architect": { "status": "complete", "completed": "2026-07-22T00:45:00Z" },
+    "developer": { "status": "complete", "completed": "2026-07-22T02:55:00Z" },
+    "reviewer": { "status": "complete", "completed": "2026-07-22T03:20:00Z" },
+    "tester": { "status": "complete", "completed": "2026-07-22T03:35:00Z" },
+    "executor": { "status": "in-progress", "completed": null },
+    "po-approval": { "status": "pending", "completed": null }
+  },
+  "artifacts": {
+    "po": "artifacts/investing-tab.po.md",
+    "architect": "artifacts/investing-tab.architect.md",
+    "developer": "artifacts/investing-tab.developer.md",
+    "reviewer": "artifacts/investing-tab.reviewer.md",
+    "tester": "artifacts/investing-tab.tester.md",
+    "executor": "artifacts/investing-tab.executor.md",
+    "po-approval": null,
+    "code-quality-report": "artifacts/investing-tab.code-quality-report.md"
+  },
+  "timelines": {
+    "po_complete": "2026-07-22T00:15:00Z",
+    "architect_start": "2026-07-22T00:15:00Z",
+    "architect_complete": "2026-07-22T00:45:00Z",
+    "developer_start": "2026-07-22T00:45:00Z",
+    "developer_complete": "2026-07-22T02:55:00Z",
+    "reviewer_start": "2026-07-22T02:55:00Z",
+    "reviewer_complete": "2026-07-22T03:20:00Z",
+    "tester_start": "2026-07-22T03:20:00Z",
+    "tester_complete": "2026-07-22T03:35:00Z",
+    "executor_start": "2026-07-22T03:35:00Z"
+  }
+}
