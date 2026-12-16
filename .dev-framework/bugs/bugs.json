@@ -31,6 +31,14 @@
       "status": "open",
       "created": "2026-07-05T06:45:00Z",
       "workspace": "news-intelligence"
+    },
+    {
+      "id": "BUG-005",
+      "title": "Investing pipeline's Tavily response cast is unchecked (matches pre-existing pattern)",
+      "severity": "low",
+      "status": "open",
+      "created": "2026-07-22T03:10:00Z",
+      "workspace": "investing-tab"
     }
   ]
 }
