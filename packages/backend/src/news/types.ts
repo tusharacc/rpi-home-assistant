@@ -1,3 +1,4 @@
+import type { RelevanceArea } from './relevance'
 export type Category = 'general' | 'engineering' | 'research' | 'investing'
 export type Status = 'new' | 'shown' | 'saved' | 'ignored' | 'expired'
 export type PaywallStatus = 'free' | 'subscriber' | 'paywalled' | 'unknown'
@@ -17,6 +18,8 @@ export interface Article {
   publishedAt: string
   discoveredAt: string
   status: Status
+  relevanceScore?: number | null
+  relevanceArea?: RelevanceArea | null
   qualityScore: number
   clickbaitScore: number | null
   aiNoiseScore: number | null
@@ -39,7 +42,7 @@ export type DiscoveredArticle = Omit<
   | 'isOriginal'
   | 'mergedSources'
   | 'expiresAt'
-> & { isOriginal?: boolean }
+> & { isOriginal?: boolean; description?: string }
 
 export interface RadarItem {
   id: number

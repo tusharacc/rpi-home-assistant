@@ -1180,9 +1180,9 @@ use_cases:
       - news.db exists on the device and contains rows stored before the relevance gate
     trigger: Maintainer runs the documented one-off hide/purge step
     main_flow:
-      - Maintainer runs the one-off step against news.db
-      - System selects rows with category other than investing that lack a passing relevance score
-      - System hides or purges those rows
+      - Maintainer runs npm run news:purge-offtopic from packages/backend for a dry run
+      - System counts non-investing rows with NULL relevance_score and reports saved rows kept
+      - Maintainer repeats with -- --apply to delete eligible rows in a transaction, optionally adding --include-saved to include saved rows
       - System reports how many rows were affected
     errors:
       - at: 2

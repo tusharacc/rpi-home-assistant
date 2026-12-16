@@ -1,9 +1,13 @@
+import { parseThreshold } from './relevance'
+
+export { RELEVANCE_KEYWORDS } from './relevance'
+export const RELEVANCE_MIN = parseThreshold(process.env.NEWS_RELEVANCE_MIN)
+
 export const TAVILY_TOPICS = [
-  'Indian economy and markets news',
-  'global technology industry news',
-  'AI policy and regulation news',
-  'semiconductor and hardware industry news',
-  'startup funding news',
+  'newly disclosed critical vulnerability CVE or zero-day bug',
+  'major cyberattack ransomware incident or large data breach',
+  'major cloud service outage widespread disruption',
+  'persistent AI agent memory architecture OR viral open-source AI project',
 ]
 
 // Google News RSS <link> values are unresolvable JS-redirect wrapper URLs
@@ -14,7 +18,7 @@ export const TAVILY_TOPICS = [
 // real (non-Google) RSS feed can be added here later.
 export const RSS_FEEDS: { source: string; url: string; category: 'general' }[] = []
 
-export const REDDIT_COMMUNITIES = ['MachineLearning', 'LocalLLaMA', 'devops', 'programming']
+export const REDDIT_COMMUNITIES = ['MachineLearning', 'LocalLLaMA', 'netsec', 'cybersecurity']
 
 export const GITHUB_TOPICS = [
   'llm',
@@ -26,4 +30,4 @@ export const GITHUB_TOPICS = [
   'sre',
 ]
 
-export const HN_MIN_POINTS = 50
+export const HN_MIN_POINTS = 150

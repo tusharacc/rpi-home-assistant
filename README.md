@@ -152,6 +152,25 @@ already re-runs it every time, unconditionally).
 - **"Return to DeskOS" desktop icon doesn't appear, or "Exit to Desktop" returns `500`**: re-run `./scripts/install-services.sh` — it installs both the `deskos-kiosk-control` sudoers rule and the desktop icon, and is safe to re-run on an existing install.
 - **Tapping News → The Hindu/LiveMint shows a blank content area**: confirm `packages/electron/dist/main.js` exists (`npm run build` includes the Electron shell now) and that the kiosk is actually running the Electron binary, not a stale Chromium-only build — check `ps aux | grep electron` on the Pi. If the embedded view loads but shows a sign-in page, that's expected on a fresh `~/.deskos-electron` session — do the one-time sign-in for that site directly in the embedded view.
 
+## News feed
+
+Set `OPENAI_API_KEY` and `OPENAI_MODEL` in the root `.env`. Failed or unconfigured
+classification batches add no stories. `NEWS_RELEVANCE_MIN` accepts 0 through 1
+and defaults to 0.75. The feed covers new vulnerabilities, major incidents and
+outages, AI memory design and viral projects.
+
+After deploying, run these commands on the Pi from `packages/backend` before refreshing the feed.
+
+```sh
+npm run news:purge-offtopic                # preview only
+npm run news:purge-offtopic -- --apply     # permanently delete eligible rows
+```
+
+The command migrates `data/news.db` and targets **all unscored non-investing rows**,
+even older stories that would qualify today. Saved rows are counted and kept by default.
+Use `npm run news:purge-offtopic -- --include-saved` to preview their removal and
+append `--apply` to delete them too. Repeating the same cleanup is safe.
+
 ## Plugin Architecture
 
 Each application is a plugin registered in `packages/frontend/src/plugins/registry.ts`. Plugins declare:
