@@ -1,4 +1,4 @@
-version: 1
+version: 2
 system:
   name: DeskOS
   description: A Raspberry Pi kiosk dashboard (Electron + Express + React) offering curated news, 
@@ -148,6 +148,9 @@ use_cases:
         text: Order is by qualityScore multiplied by the mode weight, descending
       - id: UC-002-AC5
         text: Articles with paywallStatus subscriber/paywalled show a lock label
+      - id: UC-002-AC6
+        text: Rows hidden or purged by UC-016 are not returned; rows with category investing are 
+          unaffected by the news relevance gate and by UC-016
     sequence:
       participants:
         - id: owner
@@ -180,6 +183,9 @@ use_cases:
       - version: 1
         task: t-20261214-e299
         change: Added
+      - version: 2
+        task: t-20261216-4974
+        change: 'Changed: acceptance_criteria'
   - id: UC-003
     title: Read a subscribed ePaper embedded in DeskOS
     goal: Owner reads The Hindu or LiveMint ePaper in a genuine embedded view with the sidebar still
@@ -635,21 +641,31 @@ use_cases:
     trigger: deskos-news-pipeline.timer fires (10 min after boot, then every 3 days) or manual 
       systemctl start / deploy --trigger-pipeline
     main_flow:
-      - System discovers articles from Tavily topics, RSS feeds (currently none configured), arXiv, 
-        Hugging Face Papers, Hacker News (>=50 points) and Reddit communities
+      - System discovers candidate articles with Tavily queries limited to new vulnerabilities/CVEs,
+        major cyber incidents and outages, and persistent AI memory or viral open-source projects; 
+        and from RSS feeds (currently none configured), arXiv (memory-related terms only), Hugging 
+        Face Papers, Hacker News (raised points threshold or keyword pre-filter) and Reddit 
+        (security/AI communities; programming and devops dropped unless keyword-filtered)
       - "System drops duplicates: identical URL hash, or identical title hash from another source (merged
         into the existing article's mergedSources)"
       - System tags paywall status by domain
-      - System classifies batches of 10 titles with OpenAI for topic, clickbait and AI-noise scores
+      - System classifies batches of 10 articles with OpenAI, sending title plus snippet/description
+        where the source provides one, and validates the response shape; each result has topic, 
+        clickbait score, AI-noise score, a 0-1 relevanceScore and the matched area (vulnerability, 
+        major-incident, ai-memory, viral-project)
+      - System drops articles whose relevanceScore is below RELEVANCE_MIN (config.ts, default 0.75)
       - System computes quality score and originality
-      - System inserts articles with an expiry from the category window
+      - System inserts the remaining articles with relevance score and matched area and an expiry 
+        from the category window
       - System discovers GitHub radar items for configured topics and upserts them
       - System expires stale articles and radar items
     extensions:
       - at: 4
-        condition: OPENAI_API_KEY or OPENAI_MODEL unset, or a batch fails
+        condition: OPENAI_API_KEY or OPENAI_MODEL unset, the API call errors, or the response is 
+          malformed
         steps:
-          - Scores stay null and ranking proceeds without penalties
+          - System logs the failure and inserts nothing from the affected batch (fail closed); the 
+            run continues and does not crash
       - at: 1
         condition: TAVILY_API_KEY unset
         steps:
@@ -661,7 +677,7 @@ use_cases:
           - Process logs failure and exits non-zero
     postconditions:
       success:
-        - New articles/radar items in news.db; stale ones expired
+        - Only articles that passed the relevance gate are newly stored; stale rows are expired
       failure:
         - Previous data untouched
     acceptance_criteria:
@@ -675,7 +691,8 @@ use_cases:
           thehindu/livemint/wsj/nytimes/ft/economist/bloomberg/wired domains, free for 
           arxiv/github/reddit/HN, else unknown
       - id: UC-009-AC4
-        text: Without OpenAI configuration the run completes and stores unclassified articles
+        text: With OPENAI_API_KEY unset (or OPENAI_MODEL unset) the run completes without crashing 
+          and inserts no new non-investing articles
       - id: UC-009-AC5
         text: Articles not saved and discovered more than 7 days ago are set to expired; saved ones 
           are never expired
@@ -684,6 +701,34 @@ use_cases:
       - id: UC-009-AC7
         text: Quality score = 0.35*reputation + 0.35*freshness(7-day linear decay) + 0.15 if 
           original + 0.03*min(merged,3) - 0.15*clickbait - 0.15*aiNoise
+      - id: UC-009-AC8
+        text: Tavily queries cover only vulnerabilities, major incidents/outages and AI memory/viral
+          projects; the economy, semiconductor and startup-funding queries are removed
+      - id: UC-009-AC9
+        text: RELEVANCE_MIN is defined in news/config.ts with default 0.75; an article with 
+          relevanceScore below it is never inserted
+      - id: UC-009-AC10
+        text: A classifier response that is not the expected shape (validated, not cast) or an API 
+          error causes zero inserts for that batch and a log line
+      - id: UC-009-AC11
+        text: For fixed sample inputs a critical CVE disclosure, a major ransomware attack or cloud 
+          outage, a persistent-AI-memory paper/project and a viral open-source AI repo pass the 
+          gate; a generic funding round, routine AI policy news, a model release without a memory 
+          angle and a stock-market story are dropped
+      - id: UC-009-AC12
+        text: Inserted rows store relevance score and matched area via a safe, idempotent migration 
+          of an existing news.db
+      - id: UC-009-AC13
+        text: arXiv discovery uses memory-related terms rather than all of cs.AI/cs.CL/cs.LG; Reddit
+          no longer reads programming/devops unfiltered; HN uses a stricter points threshold or 
+          keyword pre-filter
+      - id: UC-009-AC14
+        text: The gate and fail-closed logic are covered by a script in packages/backend/checks/ 
+          runnable with npx tsx checks/<name>.ts that uses fixed samples, makes no live API calls 
+          and exits non-zero on failure
+      - id: UC-009-AC15
+        text: Investing articles (category 'investing'), their pipeline and the investing plugin are
+          not touched or filtered by this gate
     nfr:
       - Each external request has a timeout; one failing source does not abort the run
     sequence:
@@ -713,10 +758,13 @@ use_cases:
             steps:
               - from: pipe
                 to: ai
-                msg: POST /v1/chat/completions (batches of 10)
+                msg: POST /v1/chat/completions (batches of 10, title + snippet)
+        - from: pipe
+          to: pipe
+          msg: drop relevanceScore < RELEVANCE_MIN; insert nothing if classification unavailable
         - from: pipe
           to: db
-          msg: insertArticle / upsertRadarItem
+          msg: insertArticle (with relevance score, area) / upsertRadarItem
         - from: pipe
           to: db
           msg: expireStaleArticles / expireStaleRadarItems
@@ -724,6 +772,9 @@ use_cases:
       - version: 1
         task: t-20261214-e299
         change: Added
+      - version: 2
+        task: t-20261216-4974
+        change: 'Changed: acceptance_criteria, extensions, main_flow, postconditions, sequence'
   - id: UC-010
     title: Rotate the display orientation
     goal: Owner switches the screen between portrait and landscape and the choice persists
@@ -1113,4 +1164,71 @@ use_cases:
     history:
       - version: 1
         task: t-20261214-e299
+        change: Added
+  - id: UC-016
+    title: Hide off-topic legacy news rows
+    goal: Maintainer removes already-stored articles that do not meet the narrowed news topics so 
+      they stop appearing before they expire
+    level: subfunction
+    primary_actor: A-installer
+    stakeholders:
+      - who: Owner
+        interest: A strictly on-topic feed immediately after the change
+      - who: Maintainer
+        interest: Investing rows and the on-device news.db are never clobbered
+    preconditions:
+      - news.db exists on the device and contains rows stored before the relevance gate
+    trigger: Maintainer runs the documented one-off hide/purge step
+    main_flow:
+      - Maintainer runs the one-off step against news.db
+      - System selects rows with category other than investing that lack a passing relevance score
+      - System hides or purges those rows
+      - System reports how many rows were affected
+    errors:
+      - at: 2
+        condition: news.db missing or schema not yet migrated
+        steps:
+          - System applies the safe migration or exits with a clear message without data loss
+    postconditions:
+      success:
+        - Off-topic legacy rows no longer served; investing rows unchanged
+      failure:
+        - news.db unchanged
+    acceptance_criteria:
+      - id: UC-016-AC1
+        text: Rows with category = 'investing' are never hidden or deleted by the step
+      - id: UC-016-AC2
+        text: Running the step twice has no further effect (idempotent)
+      - id: UC-016-AC3
+        text: deploy-to-pi.sh still does not transfer or overwrite news.db
+      - id: UC-016-AC4
+        text: The step is documented in the repo
+    relations:
+      - type: extend
+        target: UC-009
+    sequence:
+      participants:
+        - id: m
+          actor: A-installer
+        - id: step
+          name: one-off purge script
+        - id: db
+          name: news.db
+      steps:
+        - from: m
+          to: step
+          msg: run
+        - from: step
+          to: db
+          msg: migrate schema if needed
+        - from: step
+          to: db
+          msg: hide/delete non-investing off-topic rows
+        - from: step
+          to: m
+          msg: affected row count
+          reply: true
+    history:
+      - version: 2
+        task: t-20261216-4974
         change: Added

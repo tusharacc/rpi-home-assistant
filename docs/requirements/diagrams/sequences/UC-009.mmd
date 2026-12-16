@@ -9,7 +9,8 @@ sequenceDiagram
     pipe->>src: discover*()
     pipe->>db: dedupAndMerge (findByUrlHash/TitleHash, mergeIntoArticle)
     opt OpenAI configured
-        pipe->>ai: POST /v1/chat/completions (batches of 10)
+        pipe->>ai: POST /v1/chat/completions (batches of 10, title + snippet)
     end
-    pipe->>db: insertArticle / upsertRadarItem
+    pipe->>pipe: drop relevanceScore < RELEVANCE_MIN, insert nothing if classification unavailable
+    pipe->>db: insertArticle (with relevance score, area) / upsertRadarItem
     pipe->>db: expireStaleArticles / expireStaleRadarItems
