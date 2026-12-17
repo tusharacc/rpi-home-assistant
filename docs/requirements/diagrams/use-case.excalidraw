@@ -9,7 +9,7 @@
       "x": 320,
       "y": 60,
       "width": 1046.5,
-      "height": 955,
+      "height": 1131,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -967,6 +967,82 @@
       "lineHeight": 1.25
     },
     {
+      "id": "uc:UC-017",
+      "type": "ellipse",
+      "x": 401,
+      "y": 1015,
+      "width": 253,
+      "height": 126,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#e7f5ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 438676310,
+      "version": 1,
+      "versionNonce": 1542472234,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "type": "text",
+          "id": "uc:UC-017:text"
+        },
+        {
+          "type": "arrow",
+          "id": "edge:A-owner>UC-017"
+        },
+        {
+          "type": "arrow",
+          "id": "edge:A-mqtt>UC-017"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "uc:UC-017:text",
+      "type": "text",
+      "x": 436,
+      "y": 1038,
+      "width": 183,
+      "height": 80,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 56228295,
+      "version": 1,
+      "versionNonce": 201544116,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "UC-017\nMonitor and control\nhome automation\nentities",
+      "originalText": "UC-017\nMonitor and control\nhome automation\nentities",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "uc:UC-017",
+      "autoResize": true,
+      "lineHeight": 1.25
+    },
+    {
       "id": "uc:UC-013",
       "type": "ellipse",
       "x": 375,
@@ -1270,6 +1346,10 @@
         {
           "type": "arrow",
           "id": "edge:A-owner>UC-014"
+        },
+        {
+          "type": "arrow",
+          "id": "edge:A-owner>UC-017"
         }
       ],
       "updated": 1,
@@ -2723,11 +2803,219 @@
       "lineHeight": 1.25
     },
     {
+      "id": "actor:A-mqtt",
+      "type": "ellipse",
+      "x": 1449.5,
+      "y": 1018,
+      "width": 24,
+      "height": 24,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "actor:A-mqtt:group"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1379002025,
+      "version": 1,
+      "versionNonce": 136808955,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "type": "arrow",
+          "id": "edge:A-mqtt>UC-017"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "actor:A-mqtt:body",
+      "type": "line",
+      "x": 1461.5,
+      "y": 1042,
+      "width": 0,
+      "height": 34,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "actor:A-mqtt:group"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 926237471,
+      "version": 1,
+      "versionNonce": 1084058859,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          34
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null
+    },
+    {
+      "id": "actor:A-mqtt:arms",
+      "type": "line",
+      "x": 1441.5,
+      "y": 1054,
+      "width": 40,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "actor:A-mqtt:group"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1171652979,
+      "version": 1,
+      "versionNonce": 1088679479,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          40,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null
+    },
+    {
+      "id": "actor:A-mqtt:legs",
+      "type": "line",
+      "x": 1445.5,
+      "y": 1100,
+      "width": 32,
+      "height": 24,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "actor:A-mqtt:group"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1624188588,
+      "version": 1,
+      "versionNonce": 742910415,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          16,
+          -24
+        ],
+        [
+          32,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null
+    },
+    {
+      "id": "actor:A-mqtt:label",
+      "type": "text",
+      "x": 1394,
+      "y": 1068,
+      "width": 135,
+      "height": 100,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "actor:A-mqtt:group"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1129202104,
+      "version": 1,
+      "versionNonce": 19505057,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "Mosquitto MQTT\nBroker (with\nESP8266 / Home\nAssistant\ndevices)",
+      "originalText": "Mosquitto MQTT\nBroker (with\nESP8266 / Home\nAssistant\ndevices)",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": null,
+      "autoResize": true,
+      "lineHeight": 1.25
+    },
+    {
       "id": "edge:A-owner>UC-001",
       "type": "arrow",
       "x": 262.9,
-      "y": 418.4,
-      "width": 192.2,
+      "y": 418.5,
+      "width": 192.3,
       "height": 178.6,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -2754,7 +3042,7 @@
           0
         ],
         [
-          192.2,
+          192.3,
           -178.6
         ]
       ],
@@ -2828,7 +3116,7 @@
       "id": "edge:A-owner>UC-003",
       "type": "arrow",
       "x": 263.9,
-      "y": 443.4,
+      "y": 443.5,
       "width": 819,
       "height": 215.9,
       "angle": 0,
@@ -3172,7 +3460,7 @@
       "x": 264,
       "y": 450.5,
       "width": 811.4,
-      "height": 66.6,
+      "height": 66.7,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -3199,7 +3487,7 @@
         ],
         [
           811.4,
-          -66.6
+          -66.7
         ]
       ],
       "lastCommittedPoint": null,
@@ -3272,8 +3560,8 @@
       "id": "edge:A-owner>UC-008",
       "type": "arrow",
       "x": 264,
-      "y": 459,
-      "width": 452.7,
+      "y": 459.1,
+      "width": 452.6,
       "height": 62.2,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -3300,7 +3588,7 @@
           0
         ],
         [
-          452.7,
+          452.6,
           62.2
         ]
       ],
@@ -3410,7 +3698,7 @@
       "id": "edge:A-owner>UC-010",
       "type": "arrow",
       "x": 264,
-      "y": 457.1,
+      "y": 457.2,
       "width": 808,
       "height": 71.9,
       "angle": 0,
@@ -3563,9 +3851,9 @@
       "id": "edge:A-owner>UC-012",
       "type": "arrow",
       "x": 263.7,
-      "y": 469.8,
+      "y": 469.9,
       "width": 494.5,
-      "height": 206.6,
+      "height": 206.5,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -3592,7 +3880,7 @@
         ],
         [
           494.5,
-          206.6
+          206.5
         ]
       ],
       "lastCommittedPoint": null,
@@ -3667,7 +3955,7 @@
       "x": 263.9,
       "y": 464.2,
       "width": 824,
-      "height": 222.9,
+      "height": 222.8,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -3694,7 +3982,7 @@
         ],
         [
           824,
-          222.9
+          222.8
         ]
       ],
       "lastCommittedPoint": null,
@@ -3756,6 +4044,108 @@
       },
       "endBinding": {
         "elementId": "uc:UC-014",
+        "focus": 0,
+        "gap": 6
+      },
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "elbowed": false
+    },
+    {
+      "id": "edge:A-owner>UC-017",
+      "type": "arrow",
+      "x": 255.8,
+      "y": 517.3,
+      "width": 240.3,
+      "height": 495.9,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1062054339,
+      "version": 1,
+      "versionNonce": 678888461,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          240.3,
+          495.9
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "actor:A-owner",
+        "focus": 0,
+        "gap": 6
+      },
+      "endBinding": {
+        "elementId": "uc:UC-017",
+        "focus": 0,
+        "gap": 6
+      },
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "elbowed": false
+    },
+    {
+      "id": "edge:A-mqtt>UC-017",
+      "type": "arrow",
+      "x": 1422.5,
+      "y": 1078,
+      "width": 764.5,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 126432597,
+      "version": 1,
+      "versionNonce": 446542680,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -764.5,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "actor:A-mqtt",
+        "focus": 0,
+        "gap": 6
+      },
+      "endBinding": {
+        "elementId": "uc:UC-017",
         "focus": 0,
         "gap": 6
       },

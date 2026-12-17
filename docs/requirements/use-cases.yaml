@@ -1,4 +1,4 @@
-version: 1
+version: 2
 system:
   name: DeskOS
   description: A Raspberry Pi kiosk dashboard (Electron + Express + React) offering curated news, 
@@ -23,6 +23,9 @@ actors:
   - id: A-os
     name: Pi OS (scripts, sudo, systemd)
     kind: system
+  - id: A-mqtt
+    name: Mosquitto MQTT Broker (with ESP8266 / Home Assistant devices)
+    kind: secondary
 use_cases:
   - id: UC-001
     title: Browse DeskOS from the kiosk sidebar
@@ -42,9 +45,13 @@ use_cases:
       - System renders that item in the content area
     extensions:
       - at: 3
-        condition: Item is Investments or Home Automation
+        condition: Item is Investments
         steps:
           - System shows a 'coming later' placeholder
+      - at: 3
+        condition: Item is Home Automation
+        steps:
+          - Use case UC-017 applies
       - at: 3
         condition: Item is an embedded-webview sub-item
         steps:
@@ -65,7 +72,8 @@ use_cases:
       - id: UC-001-AC2
         text: No UI requiring typing is reachable from the shell
       - id: UC-001-AC3
-        text: Investments and Home Automation show a 'coming later' placeholder
+        text: Investments shows a 'coming later' placeholder; Home Automation shows the live tab of 
+          UC-017
     nfr:
       - Dark amber monospace theme
       - Kiosk window cannot navigate away from the DeskOS origin (will-navigate blocked, window.open
@@ -96,6 +104,9 @@ use_cases:
       - version: 1
         task: t-20261214-e299
         change: Added
+      - version: 2
+        task: t-20261217-2670
+        change: 'Changed: acceptance_criteria, extensions'
   - id: UC-002
     title: Read curated news queue
     goal: Owner reads a ranked, de-duplicated list of recent articles, optionally re-weighted by 
@@ -1113,4 +1124,195 @@ use_cases:
     history:
       - version: 1
         task: t-20261214-e299
+        change: Added
+  - id: UC-017
+    title: Monitor and control home automation entities
+    goal: Owner sees every MQTT auto-discovered home entity as a tile and controls the controllable 
+      ones from the touchscreen
+    primary_actor: A-owner
+    secondary_actors:
+      - A-mqtt
+    stakeholders:
+      - who: Owner
+        interest: See and operate home devices without a keyboard
+      - who: Maintainer
+        interest: New entity types appear with no code change; broker trouble never breaks other 
+          tabs
+    preconditions:
+      - Mosquitto runs on the Pi with a LAN listener (scripts/mosquitto-deskos.conf) and devices 
+        publish retained Home Assistant discovery
+      - MQTT_URL is unset (default mqtt://127.0.0.1:1883) or a broker URL
+    trigger: Owner opens the Home Automation tab
+    main_flow:
+      - System (backend) holds a broker connection subscribed to homeassistant/+/+/config and 
+        homeassistant/+/+/+/config and builds an entity registry from retained discovery payloads
+      - System tracks each entity's state from its state_topic and availability from its 
+        availability topic
+      - System (frontend) requests GET /api/ha/entities every few seconds while the tab is active
+      - System renders one tile per entity by component type (switch toggle, number stepper or 
+        slider, select option list, read-only name and state for sensor, binary_sensor and unknown 
+        types)
+      - Owner taps a control on a controllable tile
+      - System sends POST /api/ha/entities/:id/command with the value
+      - System validates the value with the type handler and publishes it to the command_topic 
+        stored in the registry
+      - System shows the updated state on a following poll
+    extensions:
+      - at: 1
+        condition: Retained discovery payload is empty
+        steps:
+          - System removes the entity from the registry
+      - at: 1
+        condition: Discovery payload is missing, unparseable or wrong-shaped, or exceeds the payload
+          size or entity count cap
+        steps:
+          - System skips or drops it, logs it, and keeps running
+      - at: 4
+        condition: Entity type has no handler (including light, fan, button)
+        steps:
+          - System shows a read-only tile with name and state
+      - at: 4
+        condition: Entity is unavailable
+        steps:
+          - Tile shows unavailable
+      - at: 3
+        condition: Tab is deactivated
+        steps:
+          - Polling stops
+    errors:
+      - at: 6
+        condition: Entity id unknown
+        steps:
+          - API returns 404
+      - at: 7
+        condition: Entity has no handler or no command_topic, or value is invalid for its type
+        steps:
+          - API returns 400 and nothing is published
+      - at: 1
+        condition: MQTT_URL is set to an empty string
+        steps:
+          - Feature is disabled; GET returns an empty list with status disabled, POST returns 503, 
+            tab shows disabled
+      - at: 1
+        condition: Broker is down
+        steps:
+          - Backend keeps running and reconnects automatically, re-subscribing and rebuilding from 
+            retained messages; GET returns an empty list with an offline status, POST returns 503, 
+            tab shows broker offline
+    postconditions:
+      success:
+        - Command payload published to the entity's registry command_topic
+      failure:
+        - Nothing published; other tabs unaffected
+    acceptance_criteria:
+      - id: UC-017-AC1
+        text: Retained discovery for switch, number, select, sensor and binary_sensor entities 
+          appears in GET /api/ha/entities with type, name, state, availability and controllable 
+          flag, with no allowlist
+      - id: UC-017-AC2
+        text: An empty retained payload removes the entity
+      - id: UC-017-AC3
+        text: Malformed discovery payloads are skipped without throwing; entity count and payload 
+          size caps are enforced and over-cap entries are dropped and logged
+      - id: UC-017-AC4
+        text: An entity of an unknown type is stored and shown read-only; a command to it returns 
+          400 and nothing is published
+      - id: UC-017-AC5
+        text: A command to an entity without command_topic returns 400; an unknown id returns 404
+      - id: UC-017-AC6
+        text: Number values outside min/max or off step, select values not in options, and switch 
+          payloads other than payload_on or payload_off return 400 with nothing published
+      - id: UC-017-AC7
+        text: A valid command publishes only to the registry's command_topic; the request cannot 
+          supply or override the topic
+      - id: UC-017-AC8
+        text: MQTT_URL set to an empty string disables the feature; unset MQTT_URL uses 
+          mqtt://127.0.0.1:1883; MQTT_USERNAME and MQTT_PASSWORD are passed to the client only if 
+          both are set
+      - id: UC-017-AC9
+        text: With broker down or feature disabled, GET /api/ha/entities returns an empty list with 
+          a status field, POST returns 503, and the backend does not crash
+      - id: UC-017-AC10
+        text: The frontend polls only while the plugin is active and contains no text-input UI; 
+          touch targets are tablet-sized
+      - id: UC-017-AC11
+        text: The backend still binds to 127.0.0.1 and no secrets are committed (.env.example has 
+          credential lines commented out)
+      - id: UC-017-AC12
+        text: README and scripts/mosquitto-deskos.conf document the LAN listener with 
+          allow_anonymous true, the risk that anyone on the Wi-Fi can publish to any topic including
+          device commands, the mitigation (no router port-forward or a firewall rule limiting 1883 
+          to the LAN subnet) and an if-you-add-auth-later note; install-services.sh does not install
+          or enable the broker
+    nfr:
+      - 'Security decision: no MQTT authentication, home LAN only; accepted risk is that any LAN client
+        can publish commands'
+      - Polling only, no push (SSE/WebSocket) in v1
+    sequence:
+      participants:
+        - id: owner
+          actor: A-owner
+        - id: ui
+          name: Home Automation plugin (React)
+        - id: api
+          name: Express routes/homeassistant.ts
+        - id: reg
+          name: MQTT discovery registry
+        - id: broker
+          actor: A-mqtt
+      steps:
+        - from: reg
+          to: broker
+          msg: subscribe homeassistant/+/+/config, homeassistant/+/+/+/config
+        - from: broker
+          to: reg
+          msg: retained discovery, state and availability messages
+          reply: true
+        - from: ui
+          to: api
+          msg: GET /api/ha/entities
+        - from: api
+          to: ui
+          msg: entities + status
+          reply: true
+        - from: owner
+          to: ui
+          msg: tap control
+        - from: ui
+          to: api
+          msg: POST /api/ha/entities/:id/command {value}
+        - alt:
+            - when: valid value for a controllable entity
+              steps:
+                - from: api
+                  to: reg
+                  msg: handler.validate(value), lookup command_topic
+                - from: reg
+                  to: broker
+                  msg: publish(command_topic, payload)
+                - from: api
+                  to: ui
+                  msg: 200 OK
+                  reply: true
+            - when: unknown id
+              steps:
+                - from: api
+                  to: ui
+                  msg: '404'
+                  reply: true
+            - when: no handler, no command_topic or invalid value
+              steps:
+                - from: api
+                  to: ui
+                  msg: '400'
+                  reply: true
+            - when: feature disabled or broker down
+              steps:
+                - from: api
+                  to: ui
+                  msg: '503'
+                  reply: true
+    history:
+      - version: 2
+        task: t-20261217-2670
         change: Added
