@@ -1,7 +1,7 @@
 import type { DiscoveredArticle } from '../../../news/types'
 import { TAVILY_TOPICS } from '../../../news/config'
 import { fetchWithTimeout } from '../../../news/fetch-with-timeout'
-import { validateTavilyResponse } from '../../../news/tavily-response'
+import { parseTavilyResults } from '../../../news/tavily-response'
 
 export async function discoverFromTavily(apiKey: string | undefined): Promise<DiscoveredArticle[]> {
   if (!apiKey) {
@@ -34,9 +34,7 @@ export async function discoverFromTavily(apiKey: string | undefined): Promise<Di
         continue
       }
 
-      const results = validateTavilyResponse(await res.json())
-      if (!results) throw new Error('Invalid Tavily response')
-      for (const result of results) {
+      for (const result of parseTavilyResults(await res.json())) {
         articles.push({
           description: result.content?.slice(0, 300),
           url: result.url,

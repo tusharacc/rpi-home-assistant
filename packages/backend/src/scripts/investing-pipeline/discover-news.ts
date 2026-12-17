@@ -1,15 +1,17 @@
 import type { DiscoveredArticle } from '../../news/types'
 import type { TickerConfig } from '../../news/investing-config'
 import { fetchWithTimeout } from '../../news/fetch-with-timeout'
+import { parseTavilyResults } from '../../news/tavily-response'
 
-interface TavilyResult {
-  title: string
-  url: string
-  published_date?: string
+function normalize(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 }
 
-interface TavilyResponse {
-  results: TavilyResult[]
+function isRelevantToTicker(result: { title: string; url: string }, ticker: TickerConfig): boolean {
+  const text = ` ${normalize(result.title + ' ' + result.url)} `
+  const company = normalize(ticker.companyName).replace(/(?:\b(?:ltd|limited|corp|corporation) *)+$/, '').trim()
+  const symbol = normalize(ticker.symbol)
+  return (!!company && text.includes(` ${company} `)) || (!!symbol && text.includes(` ${symbol} `))
 }
 
 // Mirrors discover/tavily.ts's HTTP-call pattern, but queries per company
@@ -36,7 +38,7 @@ export async function discoverInvestingNews(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           api_key: apiKey,
-          query: `${ticker.companyName} NSE stock news`,
+          query: `"${ticker.companyName}" ${ticker.symbol} NSE share price news`,
           topic: 'news',
           max_results: 5,
         }),
@@ -51,8 +53,12 @@ export async function discoverInvestingNews(
         continue
       }
 
-      const data = (await res.json()) as TavilyResponse
-      for (const result of data.results ?? []) {
+      const results = parseTavilyResults(await res.json())
+      const relevant = results.filter((result) => isRelevantToTicker(result, ticker))
+      if (relevant.length < results.length) {
+        console.debug(`[investing-pipeline] Dropped ${results.length - relevant.length} unrelated results for ${ticker.symbol}`)
+      }
+      for (const result of relevant) {
         articles.push({
           url: result.url,
           title: result.title,

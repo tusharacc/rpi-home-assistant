@@ -48,32 +48,18 @@ redundant-with-already-tested-code paths), 0 FAIL.**
 
 ## Issues Found
 
-**New finding (not anticipated by the written test cases) — topic
-attribution can be wrong when Tavily's search returns cross-relevant
-results.** Observed live: querying "Infosys NSE stock news" returned two
-articles whose actual subject was Tata Consultancy Services (IT-sector
-roundup pieces), and because `topic` is assigned based on *which ticker's
-query discovered the article* rather than the article's actual subject,
-those TCS articles appeared under the INFY watchlist card in the UI. This
-is not a crash or data-integrity bug — `category`/`topic` are always
-well-formed strings, `TC-13` passes literally — but it's a real gap
-between the PO's intent ("news specific to companies I hold") and what
-search-API-driven discovery can guarantee. Severity: **LOW/MEDIUM product
-quality**, not blocking for a single-user personal appliance MVP. Not
-filed as a numbered bug pending PO's read on whether it needs a fix this
-round (e.g. tightening the Tavily query, or filtering results by checking
-the company name/ticker appears in the returned title) or is acceptable
-as-is.
+**Resolved — topic attribution (low to medium).** The original Infosys
+search returned two TCS articles that appeared on the INFY card.
+Discovery now quotes the company name, includes the NSE symbol and checks
+each title and URL for a normalized company name or a whole symbol before
+assigning the company topic. The stubbed regression check dropped the
+unrelated TCS headline and retained matches for both Infosys and INFY.
 
-Also confirmed **BUG-005** (unchecked Tavily response cast, filed by the
-Reviewer) did not cause any observed issue during real execution — Tavily
-returned well-formed responses throughout.
+**BUG-005 fixed.** Both Tavily discovery paths now validate external JSON.
+The original live responses were well formed. Stubbed checks covered
+malformed envelopes, mixed entries and continuation after invalid JSON.
 
 ## Overall Status
 
-**PASS with one non-blocking finding for PO review.** No High/Medium
-defects. All PO acceptance criteria that could be verified in this
-environment are met. Four cases require the real Pi and are explicitly
-called out as not-yet-executed rather than assumed — consistent with this
-project's standing preference for honest gaps over false confidence (see
-the electron-migration-upgrade executor artifact for the same pattern).
+**PASS with the finding resolved.** See [PO approval](investing-tab.po-approval.md)
+for the six cases still awaiting developer verification on the Pi.
