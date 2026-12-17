@@ -1,0 +1,11 @@
+sequenceDiagram
+    autonumber
+    actor owner as Device Owner
+    participant ui as SettingsPanel
+    participant api as POST /api/system/shutdown
+    participant os as Pi OS (scripts, sudo, systemd)
+    owner->>ui: tap Shut Down
+    ui->>api: POST /api/system/shutdown
+    api->>os: execFile hdmi-power.sh on
+    api-->>ui: 202 shutting-down
+    api->>os: execFile sudo /sbin/shutdown now

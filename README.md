@@ -171,7 +171,38 @@ Each application is a plugin registered in `packages/frontend/src/plugins/regist
 | News › Other News | Active | News Intelligence reading queue (Balanced/Engineering/AI Focus modes, Queue/Radar tabs), articles open in an in-app reader instead of a new window |
 | Settings | Active | System uptime, display orientation, Shut Down, Exit to Desktop (Standby Now temporarily disabled — see below) |
 | Investments | Placeholder | Coming later |
-| Home Automation | Placeholder | Coming later |
+| Home Automation | Active | MQTT discovery, live readings and touch controls |
+
+## Home Automation with Mosquitto
+
+Run Mosquitto separately on the same Pi as DeskOS and Home Assistant.
+`install-services.sh` leaves broker installation and startup to you.
+Use [the sample configuration](scripts/mosquitto-deskos.conf) in the broker's
+configuration directory (typically `/etc/mosquitto/conf.d/`). Check for a
+duplicate listener before restarting Mosquitto. The sample uses `listener 1883`
+and `allow_anonymous true` so the ESP8266 can reach the Pi over the LAN.
+
+**Anyone on the Wi-Fi can publish to any topic, including device commands.**
+Keep TCP port 1883 reachable only from the home LAN. Do not forward it on
+the router. A firewall can restrict access to the home LAN subnet.
+
+Connect Home Assistant as a normal MQTT client to the same broker. Point
+the ESP8266 at the Pi's LAN address and retain its discovery JSON on
+`homeassistant/<component>/[<node_id>/]<object_id>/config`. Include a name
+and the applicable state, availability and command topics. Retain state
+and availability too so readings return immediately after reconnect.
+Publish an empty retained discovery payload to remove a tile.
+
+DeskOS defaults to `mqtt://127.0.0.1:1883`. Set `MQTT_URL=` in the
+repository root `.env` and restart the backend to disable discovery.
+The tab refreshes every three seconds while open. Switches, numbers and
+selects with command topics support touch controls. Other entities show
+readings only. The registry accepts up to 500 entities and 16 KiB per payload.
+
+If you add auth later, disable anonymous access, configure Mosquitto's
+`password_file` and topic ACLs (`acl_file`), and update each client.
+Set both `MQTT_USERNAME` and `MQTT_PASSWORD` for DeskOS in the local
+`.env` file. Keep credentials out of version control.
 
 ## Display, Power & Settings
 

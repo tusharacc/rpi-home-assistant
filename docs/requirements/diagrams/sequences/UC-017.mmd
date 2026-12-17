@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor owner as Device Owner
+    participant ui as Home Automation plugin (React)
+    participant api as Express routes/homeassistant.ts
+    participant reg as MQTT discovery registry
+    actor broker as Mosquitto MQTT Broker (with ESP8266 / Home Assistant devices)
+    reg->>broker: subscribe homeassistant/+/+/config, homeassistant/+/+/+/config
+    broker-->>reg: retained discovery, state and availability messages
+    ui->>api: GET /api/ha/entities
+    api-->>ui: entities + status
+    owner->>ui: tap control
+    ui->>api: POST /api/ha/entities/:id/command {value}
+    alt valid value for a controllable entity
+        api->>reg: handler.validate(value), lookup command_topic
+        reg->>broker: publish(command_topic, payload)
+        api-->>ui: 200 OK
+    else unknown id
+        api-->>ui: 404
+    else no handler, no command_topic or invalid value
+        api-->>ui: 400
+    else feature disabled or broker down
+        api-->>ui: 503
+    end

@@ -1,0 +1,15 @@
+sequenceDiagram
+    autonumber
+    participant tm as systemd Timer
+    participant pipe as news-pipeline/index.ts
+    actor src as News Sources (Tavily, arXiv, HF Papers, HN, Reddit, GitHub)
+    actor ai as OpenAI API
+    participant db as news.db
+    tm->>pipe: start deskos-news-pipeline.service
+    pipe->>src: discover*()
+    pipe->>db: dedupAndMerge (findByUrlHash/TitleHash, mergeIntoArticle)
+    opt OpenAI configured
+        pipe->>ai: POST /v1/chat/completions (batches of 10)
+    end
+    pipe->>db: insertArticle / upsertRadarItem
+    pipe->>db: expireStaleArticles / expireStaleRadarItems

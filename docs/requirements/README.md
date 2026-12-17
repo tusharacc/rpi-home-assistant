@@ -2,26 +2,45 @@
 
 # Requirements: DeskOS
 
-Raspberry Pi kiosk dashboard (pointer-only input) with an Express backend, a React frontend and scheduled data pipelines, including an investing tracker.
+A Raspberry Pi kiosk dashboard (Electron + Express + React) offering curated news, an investing tracker, embedded newspaper ePapers, home automation, and display/power controls on a pointer-only touch screen.
 
-Version 1. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.excalidraw` files at excalidraw.com or in the factory dashboard.
+Version 3. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.excalidraw` files at excalidraw.com or in the factory dashboard.
 
 ## Actors
 
 | ID | Name | Kind |
 |---|---|---|
-| `A-user` | Device User | primary |
-| `A-developer` | Developer | primary |
-| `A-tavily` | Tavily Search API | secondary |
+| `A-owner` | Device Owner | primary |
+| `A-installer` | Installer/Maintainer | primary |
+| `A-scheduler` | systemd Timer | system |
+| `A-epaper` | ePaper Site (The Hindu / LiveMint) | secondary |
+| `A-sources` | News Sources (Tavily, arXiv, HF Papers, HN, Reddit, GitHub) | secondary |
+| `A-openai` | OpenAI API | secondary |
+| `A-os` | Pi OS (scripts, sudo, systemd) | system |
+| `A-mqtt` | Mosquitto MQTT Broker (with ESP8266 / Home Assistant devices) | secondary |
 | `A-yahoo` | Yahoo Finance Chart API | secondary |
-| `A-systemd` | systemd Timer | system |
 
 ## Use cases
 
 | ID | Title | Primary actor | Status |
 |---|---|---|---|
-| [UC-001](use-cases/UC-001.md) | View investing tab | Device User | active |
-| [UC-002](use-cases/UC-002.md) | Refresh investing news and prices | systemd Timer | active |
-| [UC-003](use-cases/UC-003.md) | Discover general news via Tavily | systemd Timer | active |
-| [UC-004](use-cases/UC-004.md) | Configure tracked tickers | Developer | active |
-| [UC-005](use-cases/UC-005.md) | Schedule the investing pipeline on the Pi | systemd Timer | active |
+| [UC-001](use-cases/UC-001.md) | Browse DeskOS from the kiosk sidebar | Device Owner | active |
+| [UC-002](use-cases/UC-002.md) | Read curated news queue | Device Owner | active |
+| [UC-003](use-cases/UC-003.md) | Read a subscribed ePaper embedded in DeskOS | Device Owner | active |
+| [UC-004](use-cases/UC-004.md) | Open an article in the reader | Device Owner | active |
+| [UC-005](use-cases/UC-005.md) | View a PDF in a native viewer window | Device Owner | active |
+| [UC-006](use-cases/UC-006.md) | Triage an article (save, mark read, ignore) | Device Owner | active |
+| [UC-007](use-cases/UC-007.md) | Hide or follow a news source | Device Owner | active |
+| [UC-008](use-cases/UC-008.md) | Browse the Engineering Radar | Device Owner | active |
+| [UC-009](use-cases/UC-009.md) | Refresh the news corpus (discovery pipeline run) | systemd Timer | active |
+| [UC-010](use-cases/UC-010.md) | Rotate the display orientation | Device Owner | active |
+| [UC-011](use-cases/UC-011.md) | View system uptime in Settings | Device Owner | active |
+| [UC-012](use-cases/UC-012.md) | Shut down the device safely | Device Owner | active |
+| [UC-013](use-cases/UC-013.md) | Exit to the Raspberry Pi desktop and return | Installer/Maintainer | active |
+| [UC-014](use-cases/UC-014.md) | Put the display on standby when idle | Device Owner | active |
+| [UC-015](use-cases/UC-015.md) | Install and update DeskOS on the Pi | Installer/Maintainer | active |
+| [UC-017](use-cases/UC-017.md) | Monitor and control home automation entities | Device Owner | active |
+| [UC-018](use-cases/UC-018.md) | View investing tab | Device Owner | active |
+| [UC-019](use-cases/UC-019.md) | Refresh investing news and prices | systemd Timer | active |
+| [UC-020](use-cases/UC-020.md) | Configure tracked tickers | Installer/Maintainer | active |
+| [UC-021](use-cases/UC-021.md) | Schedule the investing pipeline on the Pi | systemd Timer | active |

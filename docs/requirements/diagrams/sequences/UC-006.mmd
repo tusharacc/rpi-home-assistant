@@ -1,0 +1,10 @@
+sequenceDiagram
+    autonumber
+    actor owner as Device Owner
+    participant ui as ArticleCard / useNewsQueue
+    participant api as POST /api/news/:id/action
+    participant db as news.db
+    owner->>ui: tap action
+    ui->>api: POST {action}
+    api->>db: setArticleStatus(id,status)
+    api-->>ui: {id,status} / 400 / 404
