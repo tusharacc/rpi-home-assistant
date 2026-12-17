@@ -1,16 +1,7 @@
 import type { DiscoveredArticle } from '../../../news/types'
 import { TAVILY_TOPICS } from '../../../news/config'
 import { fetchWithTimeout } from '../../../news/fetch-with-timeout'
-
-interface TavilyResult {
-  title: string
-  url: string
-  published_date?: string
-}
-
-interface TavilyResponse {
-  results: TavilyResult[]
-}
+import { parseTavilyResults } from '../../../news/tavily-response'
 
 export async function discoverFromTavily(apiKey: string | undefined): Promise<DiscoveredArticle[]> {
   if (!apiKey) {
@@ -43,8 +34,7 @@ export async function discoverFromTavily(apiKey: string | undefined): Promise<Di
         continue
       }
 
-      const data = (await res.json()) as TavilyResponse
-      for (const result of data.results ?? []) {
+      for (const result of parseTavilyResults(await res.json())) {
         articles.push({
           url: result.url,
           title: result.title,

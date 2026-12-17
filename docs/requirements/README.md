@@ -2,9 +2,9 @@
 
 # Requirements: DeskOS
 
-A Raspberry Pi kiosk dashboard (Electron + Express + React) offering curated news, embedded newspaper ePapers, and display/power controls on a pointer-only touch screen.
+A Raspberry Pi kiosk dashboard (Electron + Express + React) offering curated news, an investing tracker, embedded newspaper ePapers, home automation, and display/power controls on a pointer-only touch screen.
 
-Version 2. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.excalidraw` files at excalidraw.com or in the factory dashboard.
+Version 3. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.excalidraw` files at excalidraw.com or in the factory dashboard.
 
 ## Actors
 
@@ -18,6 +18,7 @@ Version 2. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.
 | `A-openai` | OpenAI API | secondary |
 | `A-os` | Pi OS (scripts, sudo, systemd) | system |
 | `A-mqtt` | Mosquitto MQTT Broker (with ESP8266 / Home Assistant devices) | secondary |
+| `A-yahoo` | Yahoo Finance Chart API | secondary |
 
 ## Use cases
 
@@ -39,3 +40,7 @@ Version 2. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.
 | [UC-014](use-cases/UC-014.md) | Put the display on standby when idle | Device Owner | active |
 | [UC-015](use-cases/UC-015.md) | Install and update DeskOS on the Pi | Installer/Maintainer | active |
 | [UC-017](use-cases/UC-017.md) | Monitor and control home automation entities | Device Owner | active |
+| [UC-018](use-cases/UC-018.md) | View investing tab | Device Owner | active |
+| [UC-019](use-cases/UC-019.md) | Refresh investing news and prices | systemd Timer | active |
+| [UC-020](use-cases/UC-020.md) | Configure tracked tickers | Installer/Maintainer | active |
+| [UC-021](use-cases/UC-021.md) | Schedule the investing pipeline on the Pi | systemd Timer | active |

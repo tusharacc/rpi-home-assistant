@@ -1,6 +1,8 @@
 import { Router } from 'express'
 import {
   getEngineeringArticles,
+  getInvestingArticles,
+  getPriceHistory,
   getQueue,
   getRadarItems,
   getSourcePrefs,
@@ -10,7 +12,9 @@ import {
   setSourceHidden,
 } from '../news/db'
 import { extractReadableArticle } from '../news/extract'
-import type { ArticleAction, ReadingMode, Status } from '../news/types'
+import { HOLDINGS, WATCHLIST } from '../news/investing-config'
+import type { TickerConfig } from '../news/investing-config'
+import type { Article, ArticleAction, ReadingMode, Status } from '../news/types'
 
 const VALID_MODES: ReadingMode[] = ['balanced', 'engineering', 'ai-focus']
 const VALID_ACTIONS: ArticleAction[] = ['save', 'ignore', 'read']
@@ -34,6 +38,38 @@ export const newsRouter = Router()
 newsRouter.get('/news', (req, res) => {
   const mode = isReadingMode(req.query.mode) ? req.query.mode : 'balanced'
   res.json({ mode, articles: getQueue(mode) })
+})
+
+const PRICE_HISTORY_SINCE_DAYS = 90
+
+function buildTickerNews(ticker: TickerConfig, articlesByTopic: Map<string, Article[]>) {
+  const sinceDate = new Date(Date.now() - PRICE_HISTORY_SINCE_DAYS * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10)
+  return {
+    symbol: ticker.symbol,
+    companyName: ticker.companyName,
+    articles: articlesByTopic.get(ticker.companyName) ?? [],
+    priceHistory: getPriceHistory(ticker.symbol, sinceDate),
+  }
+}
+
+newsRouter.get('/news/investing', (_req, res) => {
+  const articlesByTopic = new Map<string, Article[]>()
+  for (const article of getInvestingArticles()) {
+    if (!article.topic) continue
+    const list = articlesByTopic.get(article.topic) ?? []
+    list.push(article)
+    articlesByTopic.set(article.topic, list)
+  }
+
+  const holdingSymbols = new Set(HOLDINGS.map((t) => t.symbol))
+  const watchlist = WATCHLIST.filter((t) => !holdingSymbols.has(t.symbol))
+
+  res.json({
+    holdings: HOLDINGS.map((ticker) => buildTickerNews(ticker, articlesByTopic)),
+    watchlist: watchlist.map((ticker) => buildTickerNews(ticker, articlesByTopic)),
+  })
 })
 
 newsRouter.get('/news/radar', (_req, res) => {

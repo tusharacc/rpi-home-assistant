@@ -1,5 +1,6 @@
 import { TrendingUp } from 'lucide-react'
 import type { Plugin } from '../types'
+import { InvestmentsView } from './InvestmentsView'
 
 export const investmentsPlugin: Plugin = {
   id: 'investments',
@@ -7,24 +8,7 @@ export const investmentsPlugin: Plugin = {
   finePrint: 'Portfolio & Markets',
   icon: <TrendingUp size={18} />,
   contentMode: 'react',
-  render: () => (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: '100%',
-      flexDirection: 'column',
-      gap: '10px',
-      fontFamily: 'var(--font-mono)',
-      color: 'var(--text-muted)',
-      fontSize: '0.72rem',
-      letterSpacing: '0.1em',
-      textTransform: 'uppercase',
-    }}>
-      <TrendingUp size={28} strokeWidth={1} />
-      Investment dashboard — coming later
-    </div>
-  ),
+  render: () => <InvestmentsView />,
   activate: () => {},
   deactivate: () => {},
   refresh: () => {},

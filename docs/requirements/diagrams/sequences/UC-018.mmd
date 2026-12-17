@@ -1,0 +1,12 @@
+sequenceDiagram
+    autonumber
+    actor user as Device Owner
+    participant ui as InvestingView (frontend)
+    participant api as newsRouter /api/news/investing
+    participant db as news db (SQLite)
+    user->>ui: open investing tab
+    ui->>api: GET /api/news/investing
+    api->>db: getInvestingArticles()
+    api->>db: getPriceHistory(symbol, since 90d) per ticker
+    api-->>ui: {holdings, watchlist}
+    ui-->>user: cards with news and price trend

@@ -2,6 +2,14 @@
 
 Newest first. One entry per factory iteration.
 
+## v3 — 2026-12-17 — task `t-20261215-c8b5`
+
+- **Added**: UC-018, UC-019, UC-020, UC-021
+- **Changed**: UC-001 (acceptance_criteria, extensions), UC-009 (acceptance_criteria, extensions)
+- **New actors**: A-yahoo
+
+The Investments placeholder becomes the investing tab: holdings and watchlist cards with company-filtered Tavily news and a 90-day Yahoo price trend, refreshed by its own pipeline on a 20-hour timer. General Tavily discovery now tolerates malformed responses (UC-009). This task first wrote its use cases as UC-001–UC-005 against an older main; they were renumbered onto main's model when merging it, and its general-Tavily use case was folded into UC-009.
+
 ## v2 — 2026-12-17 — task `t-20261217-2670`
 
 - **Added**: UC-017
