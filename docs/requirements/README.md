@@ -4,7 +4,7 @@
 
 A Raspberry Pi kiosk dashboard (Electron + Express + React) offering curated news, an investing tracker, embedded newspaper ePapers, home automation, and display/power controls on a pointer-only touch screen.
 
-Version 3. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.excalidraw` files at excalidraw.com or in the factory dashboard.
+Version 4. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.excalidraw` files at excalidraw.com or in the factory dashboard.
 
 ## Actors
 
@@ -39,6 +39,7 @@ Version 3. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.
 | [UC-013](use-cases/UC-013.md) | Exit to the Raspberry Pi desktop and return | Installer/Maintainer | active |
 | [UC-014](use-cases/UC-014.md) | Put the display on standby when idle | Device Owner | active |
 | [UC-015](use-cases/UC-015.md) | Install and update DeskOS on the Pi | Installer/Maintainer | active |
+| [UC-016](use-cases/UC-016.md) | Hide off-topic legacy news rows | Installer/Maintainer | active |
 | [UC-017](use-cases/UC-017.md) | Monitor and control home automation entities | Device Owner | active |
 | [UC-018](use-cases/UC-018.md) | View investing tab | Device Owner | active |
 | [UC-019](use-cases/UC-019.md) | Refresh investing news and prices | systemd Timer | active |

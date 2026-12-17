@@ -36,6 +36,7 @@ export async function discoverFromTavily(apiKey: string | undefined): Promise<Di
 
       for (const result of parseTavilyResults(await res.json())) {
         articles.push({
+          description: result.content?.slice(0, 300),
           url: result.url,
           title: result.title,
           source: 'tavily',

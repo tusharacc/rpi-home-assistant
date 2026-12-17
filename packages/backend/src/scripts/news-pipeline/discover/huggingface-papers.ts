@@ -1,3 +1,4 @@
+import { matchesInterestKeywords } from '../../../news/relevance'
 import type { DiscoveredArticle } from '../../../news/types'
 import { fetchWithTimeout } from '../../../news/fetch-with-timeout'
 
@@ -7,7 +8,7 @@ import { fetchWithTimeout } from '../../../news/fetch-with-timeout'
 interface HfDailyPaper {
   publishedAt: string
   title: string
-  paper: { id: string }
+  paper: { id: string; summary?: string }
 }
 
 export async function discoverFromHuggingFacePapers(): Promise<DiscoveredArticle[]> {
@@ -20,9 +21,13 @@ export async function discoverFromHuggingFacePapers(): Promise<DiscoveredArticle
       return []
     }
     const data = (await res.json()) as HfDailyPaper[]
-    return data.slice(0, 15).map((entry) => ({
+    const papers = data.filter(({ title, paper }) =>
+      matchesInterestKeywords(`${title} ${paper.summary ?? ''}`, true),
+    )
+    return papers.slice(0, 15).map((entry) => ({
       url: `https://arxiv.org/abs/${entry.paper.id}`,
       title: entry.title,
+      description: entry.paper.summary?.slice(0, 300),
       source: 'huggingface-papers',
       category: 'engineering' as const,
       topic: null,

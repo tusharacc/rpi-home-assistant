@@ -1,0 +1,9 @@
+sequenceDiagram
+    autonumber
+    actor m as Installer/Maintainer
+    participant step as one-off purge script
+    participant db as news.db
+    m->>step: run
+    step->>db: migrate schema if needed
+    step->>db: hide/delete non-investing off-topic rows
+    step-->>m: affected row count

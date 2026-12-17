@@ -1,3 +1,4 @@
+import { matchesInterestKeywords } from '../../../news/relevance'
 import type { Category, DiscoveredArticle } from '../../../news/types'
 import { REDDIT_COMMUNITIES } from '../../../news/config'
 import { fetchWithTimeout } from '../../../news/fetch-with-timeout'
@@ -8,7 +9,7 @@ interface RedditPost {
     url: string
     created_utc: number
     stickied: boolean
-    is_self: boolean
+    selftext?: string
   }
 }
 
@@ -37,8 +38,10 @@ export async function discoverFromReddit(): Promise<DiscoveredArticle[]> {
       }
       const data = (await res.json()) as RedditListing
       for (const post of data.data?.children ?? []) {
-        if (post.data.stickied || post.data.is_self) continue
+        const description = post.data.selftext?.slice(0, 300)
+        if (post.data.stickied || !matchesInterestKeywords(`${post.data.title} ${description ?? ''}`)) continue
         articles.push({
+          description,
           url: post.data.url,
           title: post.data.title,
           source: `reddit:${sub}`,

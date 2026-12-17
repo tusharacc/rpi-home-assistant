@@ -1,3 +1,4 @@
+import { matchesInterestKeywords } from '../../../news/relevance'
 import type { DiscoveredArticle } from '../../../news/types'
 import { HN_MIN_POINTS } from '../../../news/config'
 import { fetchWithTimeout } from '../../../news/fetch-with-timeout'
@@ -36,12 +37,13 @@ export async function discoverFromHackerNews(): Promise<DiscoveredArticle[]> {
           item !== null &&
           item.type === 'story' &&
           !!item.url &&
-          !!item.title &&
+          !!item.title && matchesInterestKeywords(item.title) &&
           (item.score ?? 0) >= HN_MIN_POINTS,
       )
       .map((item) => ({
         url: item.url as string,
         title: item.title as string,
+        description: item.title?.slice(0, 300),
         source: 'hackernews',
         category: 'general' as const,
         topic: null,

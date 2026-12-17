@@ -6,6 +6,7 @@
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
     "build": "tsc",
+    "news:purge-offtopic": "tsx src/scripts/purge-offtopic-news.ts",
     "news:pipeline": "tsx src/scripts/news-pipeline/index.ts"
   },
   "dependencies": {

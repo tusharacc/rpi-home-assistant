@@ -1,6 +1,6 @@
-import path from 'path'
-import { config } from 'dotenv'
-import { REPO_ROOT } from '../../paths'
+import './load-env'
+import { RELEVANCE_MIN } from '../../news/config'
+import { passesGate } from '../../news/relevance'
 import { insertArticle, upsertRadarItem } from '../../news/db'
 import { computeExpiresAt, radarExpiresAt } from '../../news/freshness'
 import { discoverFromTavily } from './discover/tavily'
@@ -11,12 +11,12 @@ import { discoverFromHackerNews } from './discover/hackernews'
 import { discoverFromReddit } from './discover/reddit'
 import { discoverFromGitHub } from './discover/github'
 import { dedupAndMerge } from './dedup'
-import { tagPaywallStatus } from './paywall'
-import { classifyArticles } from './classify'
+import { tagPaywallStatus, type PaywallTagged } from './paywall'
+import { classifyArticles, type Classified } from './classify'
 import { rankArticles } from './rank'
 import { expireStale } from './expire'
 
-config({ path: path.join(REPO_ROOT, '.env') })
+const BATCH_SIZE = 10
 
 async function run(): Promise<void> {
   const started = Date.now()
@@ -38,30 +38,7 @@ async function run(): Promise<void> {
   console.log(`[news-pipeline] ${deduped.length} new articles after dedup/merge`)
 
   const paywallTagged = tagPaywallStatus(deduped)
-  const classified = await classifyArticles(paywallTagged)
-  const ranked = rankArticles(classified)
-
-  for (const article of ranked) {
-    insertArticle({
-      url: article.url,
-      urlHash: article.urlHash,
-      title: article.title,
-      titleHash: article.titleHash,
-      source: article.source,
-      category: article.category,
-      topic: article.topic,
-      publishedAt: article.publishedAt,
-      discoveredAt: article.discoveredAt,
-      qualityScore: article.qualityScore,
-      clickbaitScore: article.clickbaitScore,
-      aiNoiseScore: article.aiNoiseScore,
-      paywallStatus: article.paywallStatus,
-      isOriginal: article.isOriginal,
-      mergedSources: article.mergedSources,
-      expiresAt: computeExpiresAt(article.category, article.discoveredAt),
-    })
-  }
-  console.log(`[news-pipeline] inserted ${ranked.length} articles`)
+  await storeArticles(paywallTagged)
 
   const radarItems = await discoverFromGitHub()
   for (const item of radarItems) {
@@ -78,7 +55,49 @@ async function run(): Promise<void> {
   console.log(`[news-pipeline] run finished in ${Date.now() - started}ms`)
 }
 
-run().catch((err) => {
-  console.error('[news-pipeline] run failed:', err)
-  process.exitCode = 1
-})
+export async function storeArticles(articles: PaywallTagged[]): Promise<void> {
+  const kept: Classified[] = articles.filter((article) => article.category === 'investing')
+  const candidates = articles.filter((article) => article.category !== 'investing')
+  let failedBatches = 0
+  for (let i = 0; i < candidates.length; i += BATCH_SIZE) {
+    const result = await classifyArticles(candidates.slice(i, i + BATCH_SIZE))
+    if (!result.ok) {
+      failedBatches++
+      continue
+    }
+    kept.push(...result.articles.filter((article) => passesGate(article, RELEVANCE_MIN)))
+  }
+  console.log(`[news-pipeline] kept ${kept.length}, dropped ${articles.length - kept.length}, failed batches ${failedBatches}`)
+  const ranked = rankArticles(kept)
+
+  for (const article of ranked) {
+    insertArticle({
+      url: article.url,
+      urlHash: article.urlHash,
+      title: article.title,
+      titleHash: article.titleHash,
+      source: article.source,
+      category: article.category,
+      topic: article.topic,
+      publishedAt: article.publishedAt,
+      discoveredAt: article.discoveredAt,
+      qualityScore: article.qualityScore,
+      clickbaitScore: article.clickbaitScore ?? null,
+      aiNoiseScore: article.aiNoiseScore ?? null,
+      relevanceScore: article.relevanceScore,
+      relevanceArea: article.relevanceArea,
+      paywallStatus: article.paywallStatus,
+      isOriginal: article.isOriginal,
+      mergedSources: article.mergedSources,
+      expiresAt: computeExpiresAt(article.category, article.discoveredAt),
+    })
+  }
+  console.log(`[news-pipeline] inserted ${ranked.length} articles`)
+}
+
+if (require.main === module) {
+  run().catch((err) => {
+    console.error('[news-pipeline] run failed:', err)
+    process.exitCode = 1
+  })
+}

@@ -1,3 +1,4 @@
+import type { RelevanceArea } from './relevance'
 import fs from 'fs'
 import path from 'path'
 import Database from 'better-sqlite3'
@@ -22,9 +23,9 @@ export function getDb(): Database.Database {
   if (db) return db
 
   fs.mkdirSync(DATA_DIR, { recursive: true })
-  db = new Database(DB_PATH)
-  db.pragma('journal_mode = WAL')
-  db.exec(`
+  const connection = new Database(DB_PATH)
+  connection.pragma('journal_mode = WAL')
+  connection.exec(`
     CREATE TABLE IF NOT EXISTS articles (
       id              INTEGER PRIMARY KEY AUTOINCREMENT,
       url             TEXT NOT NULL,
@@ -40,6 +41,8 @@ export function getDb(): Database.Database {
       quality_score   REAL NOT NULL DEFAULT 0,
       clickbait_score REAL,
       ai_noise_score  REAL,
+      relevance_score REAL,
+      relevance_area  TEXT,
       paywall_status  TEXT NOT NULL DEFAULT 'unknown',
       is_original     INTEGER NOT NULL DEFAULT 0,
       merged_sources  TEXT NOT NULL DEFAULT '[]',
@@ -83,6 +86,16 @@ export function getDb(): Database.Database {
 
     CREATE INDEX IF NOT EXISTS idx_price_history_symbol ON price_history(symbol);
   `)
+  connection.transaction(() => {
+    const columns = connection.prepare<[], { name: string }>('PRAGMA table_info(articles)').all()
+    if (!columns.some((column) => column.name === 'relevance_score')) {
+      connection.exec('ALTER TABLE articles ADD COLUMN relevance_score REAL')
+    }
+    if (!columns.some((column) => column.name === 'relevance_area')) {
+      connection.exec('ALTER TABLE articles ADD COLUMN relevance_area TEXT')
+    }
+  }).immediate()
+  db = connection
   return db
 }
 
@@ -99,6 +112,8 @@ function rowToArticle(row: Record<string, unknown>): Article {
     publishedAt: row.published_at as string,
     discoveredAt: row.discovered_at as string,
     status: row.status as Status,
+    relevanceScore: row.relevance_score as number | null,
+    relevanceArea: row.relevance_area as RelevanceArea | null,
     qualityScore: row.quality_score as number,
     clickbaitScore: row.clickbait_score as number | null,
     aiNoiseScore: row.ai_noise_score as number | null,
@@ -162,6 +177,8 @@ export interface NewArticleInput {
   topic: string | null
   publishedAt: string
   discoveredAt: string
+  relevanceScore?: number | null
+  relevanceArea?: RelevanceArea | null
   qualityScore: number
   clickbaitScore: number | null
   aiNoiseScore: number | null
@@ -177,14 +194,16 @@ export function insertArticle(input: NewArticleInput): void {
       `INSERT INTO articles
         (url, url_hash, title, title_hash, source, category, topic, published_at,
          discovered_at, quality_score, clickbait_score, ai_noise_score,
-         paywall_status, is_original, merged_sources, expires_at)
+         relevance_score, relevance_area, paywall_status, is_original, merged_sources, expires_at)
        VALUES
         (@url, @urlHash, @title, @titleHash, @source, @category, @topic, @publishedAt,
          @discoveredAt, @qualityScore, @clickbaitScore, @aiNoiseScore,
-         @paywallStatus, @isOriginal, @mergedSources, @expiresAt)`,
+         @relevanceScore, @relevanceArea, @paywallStatus, @isOriginal, @mergedSources, @expiresAt)`,
     )
     .run({
       ...input,
+      relevanceScore: input.relevanceScore ?? null,
+      relevanceArea: input.relevanceArea ?? null,
       isOriginal: input.isOriginal ? 1 : 0,
       mergedSources: JSON.stringify(input.mergedSources),
     })

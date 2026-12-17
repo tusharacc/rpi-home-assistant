@@ -9,7 +9,7 @@
       "x": 80,
       "y": 130,
       "width": 0,
-      "height": 450,
+      "height": 532,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -36,7 +36,7 @@
         ],
         [
           0,
-          450
+          532
         ]
       ],
       "lastCommittedPoint": null,
@@ -51,7 +51,7 @@
       "x": 320,
       "y": 130,
       "width": 0,
-      "height": 450,
+      "height": 532,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -78,7 +78,7 @@
         ],
         [
           0,
-          450
+          532
         ]
       ],
       "lastCommittedPoint": null,
@@ -93,7 +93,7 @@
       "x": 560,
       "y": 170,
       "width": 0,
-      "height": 410,
+      "height": 492,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -120,7 +120,7 @@
         ],
         [
           0,
-          410
+          492
         ]
       ],
       "lastCommittedPoint": null,
@@ -135,7 +135,7 @@
       "x": 800,
       "y": 170,
       "width": 0,
-      "height": 410,
+      "height": 492,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -162,7 +162,7 @@
         ],
         [
           0,
-          410
+          492
         ]
       ],
       "lastCommittedPoint": null,
@@ -177,7 +177,7 @@
       "x": 1040,
       "y": 130,
       "width": 0,
-      "height": 450,
+      "height": 532,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -204,7 +204,7 @@
         ],
         [
           0,
-          450
+          532
         ]
       ],
       "lastCommittedPoint": null,
@@ -1148,9 +1148,9 @@
     {
       "id": "seq:UC-009:m:4:label",
       "type": "text",
-      "x": 375,
+      "x": 303.5,
       "y": 350,
-      "width": 370,
+      "width": 513,
       "height": 18,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -1171,8 +1171,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "4. POST /v1/chat/completions (batches of 10)",
-      "originalText": "4. POST /v1/chat/completions (batches of 10)",
+      "text": "4. POST /v1/chat/completions (batches of 10, title + snippet)",
+      "originalText": "4. POST /v1/chat/completions (batches of 10, title + snippet)",
       "fontSize": 14,
       "fontFamily": 1,
       "textAlign": "center",
@@ -1249,8 +1249,8 @@
       "type": "arrow",
       "x": 320,
       "y": 458,
-      "width": 720,
-      "height": 0,
+      "width": 60,
+      "height": 26,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -1276,8 +1276,16 @@
           0
         ],
         [
-          720,
+          60,
           0
+        ],
+        [
+          60,
+          26
+        ],
+        [
+          4,
+          26
         ]
       ],
       "lastCommittedPoint": null,
@@ -1290,9 +1298,9 @@
     {
       "id": "seq:UC-009:m:5:label",
       "type": "text",
-      "x": 537,
-      "y": 436,
-      "width": 286,
+      "x": 390,
+      "y": 456,
+      "width": 706,
       "height": 18,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -1313,11 +1321,11 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "5. insertArticle / upsertRadarItem",
-      "originalText": "5. insertArticle / upsertRadarItem",
+      "text": "5. drop relevanceScore < RELEVANCE_MIN; insert nothing if classification unavailable",
+      "originalText": "5. drop relevanceScore < RELEVANCE_MIN; insert nothing if classification unavailable",
       "fontSize": 14,
       "fontFamily": 1,
-      "textAlign": "center",
+      "textAlign": "left",
       "verticalAlign": "middle",
       "containerId": null,
       "autoResize": true,
@@ -1327,7 +1335,7 @@
       "id": "seq:UC-009:m:6",
       "type": "arrow",
       "x": 320,
-      "y": 514,
+      "y": 540,
       "width": 720,
       "height": 0,
       "angle": 0,
@@ -1369,9 +1377,9 @@
     {
       "id": "seq:UC-009:m:6:label",
       "type": "text",
-      "x": 486.5,
-      "y": 492,
-      "width": 387,
+      "x": 415,
+      "y": 518,
+      "width": 530,
       "height": 18,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -1392,8 +1400,87 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "6. expireStaleArticles / expireStaleRadarItems",
-      "originalText": "6. expireStaleArticles / expireStaleRadarItems",
+      "text": "6. insertArticle (with relevance score, area) / upsertRadarItem",
+      "originalText": "6. insertArticle (with relevance score, area) / upsertRadarItem",
+      "fontSize": 14,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": null,
+      "autoResize": true,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "seq:UC-009:m:7",
+      "type": "arrow",
+      "x": 320,
+      "y": 596,
+      "width": 720,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 485218025,
+      "version": 1,
+      "versionNonce": 54372032,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          720,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false
+    },
+    {
+      "id": "seq:UC-009:m:7:label",
+      "type": "text",
+      "x": 486.5,
+      "y": 574,
+      "width": 387,
+      "height": 18,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 659054112,
+      "version": 1,
+      "versionNonce": 912156567,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "7. expireStaleArticles / expireStaleRadarItems",
+      "originalText": "7. expireStaleArticles / expireStaleRadarItems",
       "fontSize": 14,
       "fontFamily": 1,
       "textAlign": "center",

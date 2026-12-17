@@ -2,6 +2,13 @@
 
 Newest first. One entry per factory iteration.
 
+## v4 — 2026-12-17 — task `t-20261216-4974`
+
+- **Added**: UC-016
+- **Changed**: UC-002 (acceptance_criteria), UC-009 (acceptance_criteria, extensions, main_flow, postconditions, sequence)
+
+The News feed must be strictly limited to security, AI-memory and viral-project topics, and an empty feed is preferred to a noisy one. The gate fails closed when classification is unavailable, and existing off-topic rows need a safe cleanup that spares investing data. This task wrote its changes as v2 against an older main; when merging main (v3, the investing tab) its UC-009 criteria AC8–AC15 became AC9–AC16, after the investing task's UC-009-AC8.
+
 ## v3 — 2026-12-17 — task `t-20261215-c8b5`
 
 - **Added**: UC-018, UC-019, UC-020, UC-021
