@@ -4,7 +4,7 @@
 
 A Raspberry Pi kiosk dashboard (Electron + Express + React) offering curated news, embedded newspaper ePapers, and display/power controls on a pointer-only touch screen.
 
-Version 1. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.excalidraw` files at excalidraw.com or in the factory dashboard.
+Version 2. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.excalidraw` files at excalidraw.com or in the factory dashboard.
 
 ## Actors
 
@@ -17,6 +17,7 @@ Version 1. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.
 | `A-sources` | News Sources (Tavily, arXiv, HF Papers, HN, Reddit, GitHub) | secondary |
 | `A-openai` | OpenAI API | secondary |
 | `A-os` | Pi OS (scripts, sudo, systemd) | system |
+| `A-mqtt` | Mosquitto MQTT Broker (with ESP8266 / Home Assistant devices) | secondary |
 
 ## Use cases
 
@@ -37,3 +38,4 @@ Version 1. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.
 | [UC-013](use-cases/UC-013.md) | Exit to the Raspberry Pi desktop and return | Installer/Maintainer | active |
 | [UC-014](use-cases/UC-014.md) | Put the display on standby when idle | Device Owner | active |
 | [UC-015](use-cases/UC-015.md) | Install and update DeskOS on the Pi | Installer/Maintainer | active |
+| [UC-017](use-cases/UC-017.md) | Monitor and control home automation entities | Device Owner | active |
