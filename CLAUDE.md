@@ -21,6 +21,7 @@ DeskOS is a Raspberry Pi personal information appliance. It's a full-screen kios
 
 - `packages/frontend` — React 18 + Vite. All UI.
 - `packages/backend` — Express + tsx. API only; serves built frontend in production.
+- `packages/backend/src/mqtt/` discovers all Home Assistant MQTT entities. Only registered handlers can validate commands for registry-owned topics. Mosquitto runs without authentication on the home LAN only. Anyone on Wi-Fi can publish device commands, so keep port 1883 off the public internet.
 - `packages/electron` — Electron main process + preload script. Hosts the kiosk `BrowserWindow` (loads the frontend from `packages/backend` exactly as Chromium used to) and manages per-site `BrowserView` instances for embedded third-party content (`contentMode: 'embedded-webview'` plugin sub-items — see "Epaper Access"). No packaging/installer (`electron-builder` etc.) — runs unpackaged via `node_modules/.bin/electron`, npm-installed on-device like `better-sqlite3`.
 - Plugin system lives in `packages/frontend/src/plugins/`. Each plugin is a self-contained directory.
 - Register plugins in `packages/frontend/src/plugins/registry.ts` — this is the only place to add sidebar entries.

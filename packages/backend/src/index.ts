@@ -1,3 +1,8 @@
+import { config } from 'dotenv'
+import { REPO_ROOT } from './paths'
+import { loadMqttConfig } from './mqtt/config'
+import { DiscoveryRegistry } from './mqtt/registry'
+import { createHaRouter } from './routes/homeassistant'
 import express from 'express'
 import path from 'path'
 import { settingsRouter } from './routes/settings'
@@ -19,6 +24,15 @@ app.use('/api', settingsRouter)
 app.use('/api', standbyRouter)
 app.use('/api', systemRouter)
 app.use('/api', newsRouter)
+
+config({ path: path.join(REPO_ROOT, '.env'), quiet: true })
+const registry = new DiscoveryRegistry(loadMqttConfig(process.env))
+try {
+  registry.start()
+} catch {
+  console.warn('MQTT startup failed')
+}
+app.use('/api', createHaRouter(registry))
 
 app.use(express.static(FRONTEND_DIST))
 
