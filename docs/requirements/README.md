@@ -4,7 +4,7 @@
 
 A Raspberry Pi kiosk dashboard (Electron + Express + React) offering curated news, an investing tracker, embedded newspaper ePapers, home automation, and display/power controls on a pointer-only touch screen.
 
-Version 4. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.excalidraw` files at excalidraw.com or in the factory dashboard.
+Version 5. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.excalidraw` files at excalidraw.com or in the factory dashboard.
 
 ## Actors
 
@@ -19,6 +19,7 @@ Version 4. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.
 | `A-os` | Pi OS (scripts, sudo, systemd) | system |
 | `A-mqtt` | Mosquitto MQTT Broker (with ESP8266 / Home Assistant devices) | secondary |
 | `A-yahoo` | Yahoo Finance Chart API | secondary |
+| `A-led-panels` | WS2812B LED Panels (5 x 8x8) | system |
 
 ## Use cases
 
@@ -45,3 +46,4 @@ Version 4. Diagram: [use-case.excalidraw](diagrams/use-case.excalidraw). Open `.
 | [UC-019](use-cases/UC-019.md) | Refresh investing news and prices | systemd Timer | active |
 | [UC-020](use-cases/UC-020.md) | Configure tracked tickers | Installer/Maintainer | active |
 | [UC-021](use-cases/UC-021.md) | Schedule the investing pipeline on the Pi | systemd Timer | active |
+| [UC-022](use-cases/UC-022.md) | Watch autonomous retro games on the LED matrix | Device Owner | active |

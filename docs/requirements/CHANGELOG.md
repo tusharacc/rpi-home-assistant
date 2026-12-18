@@ -2,6 +2,13 @@
 
 Newest first. One entry per factory iteration.
 
+## v5 — 2026-12-18 — task `t-20261218-8b29`
+
+- **Added**: UC-022
+- **New actors**: A-led-panels
+
+Adds a standalone, autonomous retro-game LED animation sketch for five daisy-chained 8x8 WS2812B panels on a NodeMCU ESP8266, with host-testable pure logic. Wi-Fi/MQTT/DeskOS integration is deferred to a follow-up task.
+
 ## v4 — 2026-12-17 — task `t-20261216-4974`
 
 - **Added**: UC-016

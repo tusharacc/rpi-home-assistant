@@ -9,7 +9,7 @@
       "x": 320,
       "y": 60,
       "width": 1087,
-      "height": 1287,
+      "height": 1483,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -1115,6 +1115,82 @@
       "lineHeight": 1.25
     },
     {
+      "id": "uc:UC-022",
+      "type": "ellipse",
+      "x": 401,
+      "y": 1367,
+      "width": 282,
+      "height": 126,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#e7f5ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1747166077,
+      "version": 1,
+      "versionNonce": 1162621338,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "type": "text",
+          "id": "uc:UC-022:text"
+        },
+        {
+          "type": "arrow",
+          "id": "edge:A-owner>UC-022"
+        },
+        {
+          "type": "arrow",
+          "id": "edge:A-led-panels>UC-022"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "uc:UC-022:text",
+      "type": "text",
+      "x": 436,
+      "y": 1390,
+      "width": 212,
+      "height": 80,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 952600212,
+      "version": 1,
+      "versionNonce": 1611452412,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "UC-022\nWatch autonomous retro\ngames on the LED\nmatrix",
+      "originalText": "UC-022\nWatch autonomous retro\ngames on the LED\nmatrix",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "uc:UC-022",
+      "autoResize": true,
+      "lineHeight": 1.25
+    },
+    {
       "id": "uc:UC-013",
       "type": "ellipse",
       "x": 375,
@@ -1738,6 +1814,10 @@
         {
           "type": "arrow",
           "id": "edge:A-owner>UC-018"
+        },
+        {
+          "type": "arrow",
+          "id": "edge:A-owner>UC-022"
         }
       ],
       "updated": 1,
@@ -3627,6 +3707,214 @@
       "lineHeight": 1.25
     },
     {
+      "id": "actor:A-led-panels",
+      "type": "ellipse",
+      "x": 1490,
+      "y": 1370,
+      "width": 24,
+      "height": 24,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "actor:A-led-panels:group"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 192322241,
+      "version": 1,
+      "versionNonce": 379226975,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "type": "arrow",
+          "id": "edge:A-led-panels>UC-022"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "actor:A-led-panels:body",
+      "type": "line",
+      "x": 1502,
+      "y": 1394,
+      "width": 0,
+      "height": 34,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "actor:A-led-panels:group"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1070994521,
+      "version": 1,
+      "versionNonce": 1175700104,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          34
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null
+    },
+    {
+      "id": "actor:A-led-panels:arms",
+      "type": "line",
+      "x": 1482,
+      "y": 1406,
+      "width": 40,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "actor:A-led-panels:group"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1445945091,
+      "version": 1,
+      "versionNonce": 425054261,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          40,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null
+    },
+    {
+      "id": "actor:A-led-panels:legs",
+      "type": "line",
+      "x": 1486,
+      "y": 1452,
+      "width": 32,
+      "height": 24,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "actor:A-led-panels:group"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 834672666,
+      "version": 1,
+      "versionNonce": 351680044,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          16,
+          -24
+        ],
+        [
+          32,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null
+    },
+    {
+      "id": "actor:A-led-panels:label",
+      "type": "text",
+      "x": 1425,
+      "y": 1450,
+      "width": 154,
+      "height": 40,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "actor:A-led-panels:group"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1100996147,
+      "version": 1,
+      "versionNonce": 826252269,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "WS2812B LED\nPanels (5 x 8x8)",
+      "originalText": "WS2812B LED\nPanels (5 x 8x8)",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": null,
+      "autoResize": true,
+      "lineHeight": 1.25
+    },
+    {
       "id": "edge:A-owner>UC-001",
       "type": "arrow",
       "x": 262.9,
@@ -4813,6 +5101,108 @@
       },
       "endBinding": {
         "elementId": "uc:UC-018",
+        "focus": 0,
+        "gap": 6
+      },
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "elbowed": false
+    },
+    {
+      "id": "edge:A-owner>UC-022",
+      "type": "arrow",
+      "x": 245.7,
+      "y": 517.5,
+      "width": 274.8,
+      "height": 846.3,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1974723675,
+      "version": 1,
+      "versionNonce": 87582898,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          274.8,
+          846.3
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "actor:A-owner",
+        "focus": 0,
+        "gap": 6
+      },
+      "endBinding": {
+        "elementId": "uc:UC-022",
+        "focus": 0,
+        "gap": 6
+      },
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "elbowed": false
+    },
+    {
+      "id": "edge:A-led-panels>UC-022",
+      "type": "arrow",
+      "x": 1463,
+      "y": 1430,
+      "width": 776,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1976738406,
+      "version": 1,
+      "versionNonce": 1212764564,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -776,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "actor:A-led-panels",
+        "focus": 0,
+        "gap": 6
+      },
+      "endBinding": {
+        "elementId": "uc:UC-022",
         "focus": 0,
         "gap": 6
       },
