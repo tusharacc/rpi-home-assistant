@@ -1,9 +1,9 @@
-version: 4
+version: 5
 system:
   name: DeskOS
-  description: A Raspberry Pi kiosk dashboard (Electron + Express + React) offering curated news, 
-    an investing tracker, embedded newspaper ePapers, home automation, and display/power controls
-    on a pointer-only touch screen.
+  description: A Raspberry Pi kiosk dashboard (Electron + Express + React) offering curated news, an
+    investing tracker, embedded newspaper ePapers, home automation, and display/power controls on a 
+    pointer-only touch screen.
 actors:
   - id: A-owner
     name: Device Owner
@@ -30,6 +30,9 @@ actors:
   - id: A-yahoo
     name: Yahoo Finance Chart API
     kind: secondary
+  - id: A-led-panels
+    name: WS2812B LED Panels (5 x 8x8)
+    kind: system
 use_cases:
   - id: UC-001
     title: Browse DeskOS from the kiosk sidebar
@@ -726,7 +729,7 @@ use_cases:
           original + 0.03*min(merged,3) - 0.15*clickbait - 0.15*aiNoise
       - id: UC-009-AC8
         text: A malformed Tavily response (non-object, missing or non-array results, entries without
-          string url/title) adds no invalid article and does not throw; valid results keep category
+          string url/title) adds no invalid article and does not throw; valid results keep category 
           general and topic equal to the query topic, validated like investing discovery (UC-019)
       - id: UC-009-AC9
         text: Tavily queries cover only vulnerabilities, major incidents/outages and AI memory/viral
@@ -1212,7 +1215,8 @@ use_cases:
     main_flow:
       - Maintainer runs npm run news:purge-offtopic from packages/backend for a dry run
       - System counts non-investing rows with NULL relevance_score and reports saved rows kept
-      - Maintainer repeats with -- --apply to delete eligible rows in a transaction, optionally adding --include-saved to include saved rows
+      - Maintainer repeats with -- --apply to delete eligible rows in a transaction, optionally 
+        adding --include-saved to include saved rows
       - System reports how many rows were affected
     errors:
       - at: 2
@@ -1767,4 +1771,113 @@ use_cases:
     history:
       - version: 3
         task: t-20261215-c8b5
+        change: Added
+  - id: UC-022
+    title: Watch autonomous retro games on the LED matrix
+    goal: Five daisy-chained 8x8 WS2812B panels (40x8) show self-playing retro games without any 
+      input
+    primary_actor: A-owner
+    secondary_actors:
+      - A-led-panels
+    stakeholders:
+      - who: Device Owner
+        interest: Ambient animation that runs unattended, at a safe low brightness
+    preconditions:
+      - firmware/retro-led/retro-led.ino flashed to a NodeMCU 1.0 (ESP-12E) from Arduino IDE with 
+        FastLED
+      - Data on GPIO4 (D2) via 330 ohm resistor, separate regulated 5 V LED supply with common 
+        ground
+    trigger: Board powers up
+    main_flow:
+      - Firmware initialises FastLED with brightness 5/255 on a 320-LED chain
+      - Scheduler starts the first game
+      - Active game advances on millis() timing, every pixel drawn through xyToIndex
+      - Game restarts itself when it ends
+      - Scheduler switches to the next game after the interval (default 30 s), cycling Snake, Pong, 
+        Breakout, Game of Life, Space Invaders
+    extensions:
+      - at: 3
+        condition: Owner sends 1-5 over serial at 115200 baud
+        steps:
+          - Scheduler locks the chosen game
+          - Sending 0 resumes auto-cycling
+      - at: 3
+        condition: Owner sends + or - over serial
+        steps:
+          - Brightness changes and is clamped to the configured cap (40)
+      - at: 4
+        condition: Snake dead end or full board, Pong scoring, Breakout bricks cleared or ball lost,
+          Life extinct/static/oscillating
+        steps:
+          - Game flashes (non-blocking or under 200 ms) and restarts
+    errors:
+      - at: 3
+        condition: Coordinate outside 40x8
+        steps:
+          - xyToIndex returns -1 and the pixel is not drawn
+    postconditions:
+      success:
+        - Games animate continuously without watchdog reset
+      failure:
+        - Wrong orientation is corrected via FLIP_Y, FLIP_X_IN_PANEL, PANEL_ORDER_REVERSED
+    acceptance_criteria:
+      - id: UC-022-AC1
+        text: firmware/retro-led/retro-led.ino exists, needs only FastLED, and targets NodeMCU 1.0 
+          via Arduino IDE
+      - id: UC-022-AC2
+        text: xyToIndex is the single mapping function, progressive rows, returns -1 out of bounds; 
+          no panel offsets hardcoded elsewhere
+      - id: UC-022-AC3
+        text: Host g++ tests show xyToIndex is bijective over all 320 coordinates, correct at seams 
+          and corners, and x=0 maps to the last panel when PANEL_ORDER_REVERSED is true
+      - id: UC-022-AC4
+        text: Default brightness is 5, capped at 40, and +/- changes never exceed the cap
+      - id: UC-022-AC5
+        text: Host tests cover Snake growth, wall/self collision and restart; Pong paddle and ball 
+          bounds; Breakout brick removal; Life blinker oscillation, still-life detection and empty 
+          regeneration; scheduler interval advance, lock and resume
+      - id: UC-022-AC6
+        text: Main loop uses millis() timing with no long delay() and calls yield() where needed; 
+          game code uses static allocation only (no new, malloc or String)
+      - id: UC-022-AC7
+        text: README documents wiring, power (1000 uF capacitor, common ground, level-shifter 
+          fallback), setup, serial controls, flip-flag tuning, how to run the host tests, and states
+          the sketch was not compiled against the ESP8266 core by the factory
+      - id: UC-022-AC8
+        text: Wi-Fi, MQTT and ESPHome are absent, and nothing under packages/ changes
+    nfr:
+      - Static allocation; portable to Arduino Uno
+    sequence:
+      participants:
+        - id: owner
+          actor: A-owner
+        - id: fw
+          name: retro-led.ino (scheduler + games)
+        - id: map
+          name: xyToIndex
+        - id: leds
+          actor: A-led-panels
+      steps:
+        - opt:
+            when: serial command received
+            steps:
+              - from: owner
+                to: fw
+                msg: 0-5 / + / -
+        - loop:
+            when: every frame tick (millis)
+            steps:
+              - from: fw
+                to: map
+                msg: xyToIndex(x, y)
+              - from: map
+                to: fw
+                msg: index or -1
+                reply: true
+              - from: fw
+                to: leds
+                msg: FastLED.show()
+    history:
+      - version: 5
+        task: t-20261218-8b29
         change: Added

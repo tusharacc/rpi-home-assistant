@@ -1,0 +1,14 @@
+sequenceDiagram
+    autonumber
+    actor owner as Device Owner
+    participant fw as retro-led.ino (scheduler + games)
+    participant map as xyToIndex
+    participant leds as WS2812B LED Panels (5 x 8x8)
+    opt serial command received
+        owner->>fw: 0-5 / + / -
+    end
+    loop every frame tick (millis)
+        fw->>map: xyToIndex(x, y)
+        map-->>fw: index or -1
+        fw->>leds: FastLED.show()
+    end
